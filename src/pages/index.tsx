@@ -8,6 +8,7 @@ import Link from "next/link";
 import MainLayout from "@/components/layout/MainLayout";
 import SEO from "@/components/SEO";
 import KesiswaanSection from "@/components/portal/KesiswaanSection";
+import InstagramSection from "@/components/portal/InstagramSection";
 import {
   FALLBACK_MAJORS,
   FALLBACK_STATS,
@@ -296,6 +297,9 @@ export default function HomePage() {
 
       {/* Kesiswaan */}
       <KesiswaanSection />
+
+      {/* Instagram */}
+      <InstagramSection />
     </MainLayout>
   );
 }
