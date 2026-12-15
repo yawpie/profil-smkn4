@@ -1,4 +1,4 @@
-import { apiGet } from "@/utils/apiClient";
+import { apiGet } from "./apiClient";
 import type { GetServerSidePropsContext } from "next";
 
 export type Listing<T> = {

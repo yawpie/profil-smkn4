@@ -1,58 +1,30 @@
-import React, { FC, useEffect, useState } from "react";
 import Link from "next/link";
 import MainLayout from "@/components/layout/MainLayout";
 import SEO from "@/components/SEO";
 import PageHeaderBanner from "@/components/portal/PageHeaderBanner";
 import KesiswaanSection from "@/components/portal/KesiswaanSection";
 import { formatPortalDate } from "@/components/portal/portalData";
-import type {
-  AnnouncementApi,
-  AnnouncementsApiEnvelope,
-} from "@/types/Announcement";
+import { publishedList } from "@/utils/publications";
+import type { AnnouncementApi } from "@/types/Announcement";
 import type { ArticleApi } from "@/types/Article";
-import { apiGet } from "@/utils/apiClient";
 
-const InformasiPage: FC = () => {
-  const [announcements, setAnnouncements] = useState<AnnouncementApi[]>([]);
-  const [articles, setArticles] = useState<ArticleApi[]>([]);
-
-  useEffect(() => {
-    let active = true;
-
-    const load = async () => {
-      const [annRes, artRes] = await Promise.allSettled([
-        apiGet<AnnouncementsApiEnvelope>("/announcement?page=1&limit=10"),
-        fetch("/api/public-articles").then(
-          (r) => r.json() as Promise<{ data?: ArticleApi[] }>
-        ),
-      ]);
-
-      if (!active) return;
-
-      if (
-        annRes.status === "fulfilled" &&
-        Array.isArray(annRes.value.data)
-      ) {
-        const published = annRes.value.data
-          .filter((item) => item.status === "PUBLISHED")
-          .sort(
-            (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
-          )
-          .slice(0, 3);
-        setAnnouncements(published);
-      }
-
-      if (artRes.status === "fulfilled" && Array.isArray(artRes.value.data)) {
-        setArticles(artRes.value.data.slice(0, 3));
-      }
-    };
-
-    load();
-    return () => {
-      active = false;
-    };
-  }, []);
-
+export async function getServerSideProps() {
+  const [announcements, articles] = await Promise.all(
+    [false, true].map((article) =>
+      publishedList(article, 1)
+        .then((r) => r.items.slice(0, 3))
+        .catch(() => null),
+    ),
+  );
+  return { props: { announcements, articles } };
+}
+export default function InformasiPage({
+  announcements,
+  articles,
+}: {
+  announcements: AnnouncementApi[] | null;
+  articles: ArticleApi[] | null;
+}) {
   return (
     <MainLayout>
       <SEO
@@ -76,7 +48,9 @@ const InformasiPage: FC = () => {
                 Pengumuman
               </h2>
             </Link>
-            {announcements.length === 0 ? (
+            {!announcements ? (
+              <p>Pengumuman gagal dimuat.</p>
+            ) : announcements.length === 0 ? (
               <p className="font-dm-sans text-[16px] font-normal leading-[21px] text-[#526679]">
                 Belum ada pengumuman yang diterbitkan.
               </p>
@@ -123,7 +97,9 @@ const InformasiPage: FC = () => {
                 Artikel
               </h2>
             </Link>
-            {articles.length === 0 ? (
+            {!articles ? (
+              <p>Artikel gagal dimuat.</p>
+            ) : articles.length === 0 ? (
               <p className="font-dm-sans text-[16px] font-normal leading-[21px] text-[#526679]">
                 Belum ada artikel yang diterbitkan.
               </p>
@@ -168,6 +144,4 @@ const InformasiPage: FC = () => {
       </section>
     </MainLayout>
   );
-};
-
-export default InformasiPage;
+}
