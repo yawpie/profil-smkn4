@@ -23,16 +23,22 @@ export const FALLBACK_MAJORS: PortalMajorItem[] = [
   { name: "Perhotelan", image: "/images/portal/jurusan-perhotelan.png" },
   { name: "Busana", image: "/images/portal/jurusan-busana.png" },
   { name: "Usaha Layanan Wisata", image: "/images/portal/jurusan-ulw.png" },
-  { name: "Tata Kecantikan & Spa", image: "/images/portal/jurusan-kecantikan.png" },
+  {
+    name: "Tata Kecantikan & Spa",
+    image: "/images/portal/jurusan-kecantikan.png",
+  },
 ];
 
 export function resolveMajorFallbackImage(name: string, index: number): string {
   const lower = name.toLowerCase();
-  if (lower.includes("kuliner") || lower.includes("boga")) return "/images/portal/jurusan-kuliner.png";
+  if (lower.includes("kuliner") || lower.includes("boga"))
+    return "/images/portal/jurusan-kuliner.png";
   if (lower.includes("hotel")) return "/images/portal/jurusan-perhotelan.png";
   if (lower.includes("busana")) return "/images/portal/jurusan-busana.png";
-  if (lower.includes("wisata") || lower.includes("ulw")) return "/images/portal/jurusan-ulw.png";
-  if (lower.includes("kecantikan") || lower.includes("spa")) return "/images/portal/jurusan-kecantikan.png";
+  if (lower.includes("wisata") || lower.includes("ulw"))
+    return "/images/portal/jurusan-ulw.png";
+  if (lower.includes("kecantikan") || lower.includes("spa"))
+    return "/images/portal/jurusan-kecantikan.png";
   return FALLBACK_MAJORS[index % FALLBACK_MAJORS.length].image;
 }
 
@@ -110,7 +116,10 @@ export function formatPortalDate(dateStr: string): string {
   return `${day} ${month} ${parsed.getUTCFullYear()}`;
 }
 
-export function formatAchievementMeta(publishDate: string, category: string): string {
+export function formatAchievementMeta(
+  publishDate: string,
+  category: string,
+): string {
   const datePart = formatPortalDate(publishDate);
   const cat = category.trim().toUpperCase();
   if (datePart && cat) return `${datePart}     /     ${cat}`;
@@ -119,5 +128,32 @@ export function formatAchievementMeta(publishDate: string, category: string): st
 
 export function stripHtml(input: string | null | undefined): string {
   if (!input) return "";
-  return input.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  return input
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function photoUrl(src?: string | null) {
+  return (
+    src?.replace(
+      "http://imagestorage.smkn4mtr.sch.id/",
+      "https://imagestorage.smkn4mtr.sch.id/",
+    ) || ""
+  );
+}
+export function majorName(name: string) {
+  return (
+    FALLBACK_MAJORS.find(
+      (m) => m.name.toLowerCase() === name.trim().toLowerCase(),
+    )?.name ?? name.trim()
+  );
+}
+export function orderedMajors<T extends { name: string }>(data: T[]) {
+  const rank = (v: T) =>
+    FALLBACK_MAJORS.findIndex((m) => m.name === majorName(v.name)) + 1 || 99;
+  return [...data].sort((a, b) => rank(a) - rank(b));
+}
+export function facilityName(name: string) {
+  return /garment tata bus(a)?na/i.test(name) ? FALLBACK_FACILITY.name : name;
 }

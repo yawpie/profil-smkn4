@@ -1,3 +1,8 @@
+import {
+  majorName,
+  orderedMajors,
+  photoUrl,
+} from "@/components/portal/portalData";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import MainLayout from "@/components/layout/MainLayout";
@@ -41,7 +46,7 @@ export default function HomePage() {
           .filter((s) => s.isActive && Boolean(s.image_url))
           .sort((a, b) => a.order - b.order)[0];
         if (activeSlide?.image_url) {
-          setBuildingImg(activeSlide.image_url);
+          setBuildingImg(photoUrl(activeSlide.image_url));
         }
       }
 
@@ -51,11 +56,13 @@ export default function HomePage() {
         majorsRes.value.data.length > 0
       ) {
         setMajors(
-          majorsRes.value.data.slice(0, 5).map((m) => ({
-            id: m.id,
-            name: m.name,
-            image: m.image_url || "",
-          }))
+          orderedMajors(majorsRes.value.data)
+            .slice(0, 5)
+            .map((m) => ({
+              id: m.id,
+              name: majorName(m.name),
+              image: m.image_url || "",
+            })),
         );
       }
 
@@ -98,7 +105,7 @@ export default function HomePage() {
             <img
               src="/images/portal/hero-kuliner.png"
               alt="Praktik kuliner SMK Negeri 4 Mataram"
-              className="size-full object-cover object-[70%_center]"
+              className="size-full object-cover object-[88%_center]"
             />
           </div>
           <div
@@ -135,7 +142,10 @@ export default function HomePage() {
               <span className="font-dm-sans font-bold text-[16px] leading-[21px]">
                 Jelajahi jurusan
               </span>
-              <span aria-hidden="true" className="font-sans text-[21px] leading-[28px]">
+              <span
+                aria-hidden="true"
+                className="font-sans text-[21px] leading-[28px]"
+              >
                 ↗
               </span>
             </Link>
@@ -183,7 +193,10 @@ export default function HomePage() {
                 <span className="font-dm-sans font-bold text-[16px] leading-[21px]">
                   Jelajahi jurusan
                 </span>
-                <span aria-hidden="true" className="font-sans text-[21px] leading-[28px]">
+                <span
+                  aria-hidden="true"
+                  className="font-sans text-[21px] leading-[28px]"
+                >
                   ↗
                 </span>
               </Link>

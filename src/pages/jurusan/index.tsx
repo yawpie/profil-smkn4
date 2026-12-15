@@ -1,3 +1,9 @@
+import {
+  majorName,
+  orderedMajors,
+  facilityName,
+  photoUrl,
+} from "@/components/portal/portalData";
 import React, { FC, useEffect, useState } from "react";
 import Link from "next/link";
 import MainLayout from "@/components/layout/MainLayout";
@@ -19,18 +25,9 @@ type MajorCardItem = {
   fallbackImage: string;
 };
 
-function normalizeFacilityTitle(name: string): string {
-  const trimmed = name.trim();
-  if (!trimmed) return FALLBACK_FACILITY.name;
-  if (trimmed === trimmed.toUpperCase()) {
-    return trimmed.charAt(0).toUpperCase() + trimmed.slice(1).toLowerCase();
-  }
-  return trimmed;
-}
-
 const JurusanPage: FC = () => {
   const [majors, setMajors] = useState<MajorCardItem[]>(
-    FALLBACK_MAJORS.map((m) => ({ ...m, fallbackImage: m.image }))
+    FALLBACK_MAJORS.map((m) => ({ ...m, fallbackImage: m.image })),
   );
   const [facility, setFacility] = useState(FALLBACK_FACILITY);
 
@@ -51,15 +48,15 @@ const JurusanPage: FC = () => {
         majorsRes.value.data.length > 0
       ) {
         setMajors(
-          majorsRes.value.data.map((m, i) => {
+          orderedMajors(majorsRes.value.data).map((m, i) => {
             const fallback = resolveMajorFallbackImage(m.name, i);
             return {
               id: m.id,
-              name: m.name,
-              image: m.image_url || fallback,
+              name: majorName(m.name),
+              image: photoUrl(m.image_url) || fallback,
               fallbackImage: fallback,
             };
-          })
+          }),
         );
       }
 
@@ -77,8 +74,8 @@ const JurusanPage: FC = () => {
           list.find((f) => Boolean(f.image_url)) ??
           list[0];
         setFacility({
-          name: normalizeFacilityTitle(picked.name),
-          image: picked.image_url || FALLBACK_FACILITY.image,
+          name: facilityName(picked.name),
+          image: photoUrl(picked.image_url) || FALLBACK_FACILITY.image,
         });
       }
     };
