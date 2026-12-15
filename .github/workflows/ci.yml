@@ -1,0 +1,54 @@
+name: Frontend CI
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Security, build, and container checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      NEXT_PUBLIC_API_BASE_URL: https://api.example.invalid/backend
+      NEXT_PUBLIC_BASE_URL: https://frontend.example.invalid
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Scan checkout and change history for secrets locally
+        env:
+          GITLEAKS_BIN: ${{ runner.temp }}/gitleaks/gitleaks
+          SECURITY_SCAN_BASE: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
+        shell: bash
+        run: |
+          scanner="$RUNNER_TEMP/gitleaks"
+          mkdir -p "$scanner"
+          curl --fail --silent --show-error --location https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz --output "$scanner/gitleaks.tar.gz"
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $scanner/gitleaks.tar.gz" | sha256sum --check
+          tar -xzf "$scanner/gitleaks.tar.gz" -C "$scanner" gitleaks
+          node --test scripts/check-secrets.check.cjs
+          node scripts/check-secrets.cjs
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Build frontend
+        run: npm run build
+      - name: Build and inspect container runtime
+        run: |
+          docker build \
+            --build-arg NEXT_PUBLIC_API_BASE_URL="$NEXT_PUBLIC_API_BASE_URL" \
+            --build-arg NEXT_PUBLIC_BASE_URL="$NEXT_PUBLIC_BASE_URL" \
+            --build-arg APP_REVISION="$GITHUB_SHA" \
+            --tag smkn4-frontend-ci:check .
+          docker run --rm --network none --entrypoint node smkn4-frontend-ci:check -e "const a=require('node:assert/strict');a.notEqual(process.getuid(),0);a.equal(process.versions.node.split('.')[0],'24');a.equal(process.env.APP_REVISION,process.argv[1]);require('node:fs').accessSync('.next/cache',2);require('node:fs').accessSync('server.js',4)" "$GITHUB_SHA"
