@@ -6,6 +6,7 @@ import { apiGet } from "@/utils/apiClient";
 import {
   FALLBACK_ACHIEVEMENTS,
   FALLBACK_EXTRACURRICULAR,
+  photoUrl,
   formatAchievementMeta,
   stripHtml,
   type PortalAchievementItem,
@@ -13,7 +14,7 @@ import {
 
 const KesiswaanSection: FC = () => {
   const [achievements, setAchievements] = useState<PortalAchievementItem[]>(
-    FALLBACK_ACHIEVEMENTS
+    FALLBACK_ACHIEVEMENTS,
   );
   const [hasLoadedEmpty, setHasLoadedEmpty] = useState(false);
   const [eskul, setEskul] = useState(FALLBACK_EXTRACURRICULAR);
@@ -25,7 +26,9 @@ const KesiswaanSection: FC = () => {
     const load = async () => {
       const [achRes, eskulRes] = await Promise.allSettled([
         apiGet<AchievementsApiEnvelope>("/achievements?page=1&limit=10"),
-        apiGet<ExtracurricularsApiEnvelope>("/extracurriculars?page=1&limit=20"),
+        apiGet<ExtracurricularsApiEnvelope>(
+          "/extracurriculars?page=1&limit=20",
+        ),
       ]);
 
       if (!active) return;
@@ -36,7 +39,7 @@ const KesiswaanSection: FC = () => {
           .sort(
             (a, b) =>
               new Date(b.publishDate).getTime() -
-              new Date(a.publishDate).getTime()
+              new Date(a.publishDate).getTime(),
           )
           .slice(0, 3)
           .map((item) => ({
@@ -67,7 +70,8 @@ const KesiswaanSection: FC = () => {
           }) ??
           list.find((x) => Boolean(x.image_url)) ??
           list[0];
-        const nextImg = picked.image_url || FALLBACK_EXTRACURRICULAR.image;
+        const nextImg =
+          photoUrl(picked.image_url) || FALLBACK_EXTRACURRICULAR.image;
         setEskul({
           id: picked.id,
           name: picked.name,
