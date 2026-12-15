@@ -37,3 +37,137 @@ body {
 .merriweather-sans {
   font-family: var(--font-merriweather-sans);
 }
+
+@layer components {
+  .portal {
+    overflow-wrap: anywhere;
+  }
+  .portal .paper {
+    background: #f8f6ef;
+  }
+  .portal .split,
+  .portal .column,
+  .portal .wide {
+    margin-inline: auto;
+    max-width: 1440px;
+    padding: 38px 22px;
+    display: grid;
+    gap: 26px;
+    align-items: start;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .portal .column {
+    max-width: 864px;
+  }
+  .portal .stack {
+    display: grid;
+    align-content: start;
+    gap: 17px;
+    min-width: 0;
+  }
+  .portal .label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 12px;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    font-weight: 700;
+    color: #0a3458;
+  }
+  .portal .label::before {
+    content: "";
+    width: 28px;
+    height: 2px;
+    background: #ac7320;
+  }
+  .portal h2:not(.label),
+  .portal .heading,
+  .portal .row-title {
+    font:
+      500 32px/1.16 var(--font-newsreader),
+      Georgia,
+      serif;
+    letter-spacing: -0.7px;
+  }
+  .portal .row-title {
+    font-size: 21px;
+    line-height: 1.25;
+    letter-spacing: 0;
+  }
+  .portal .copy {
+    font-size: 16px;
+    color: #526679;
+    line-height: 1.56;
+  }
+  .portal .meta {
+    font-size: 15px;
+    color: #526679;
+  }
+  .portal .entry {
+    border-top: 1px solid #d1d9dd;
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    padding-top: 20px;
+  }
+  .portal .number {
+    font-size: 14px;
+    font-weight: bold;
+    color: #526679;
+    min-width: 30px;
+  }
+  .portal a:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .portal-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 15px;
+    font-weight: 700;
+    width: fit-content;
+    max-width: 100%;
+  }
+  .portal-action span {
+    font: 20px system-ui;
+  }
+  .portal-action.gold,
+  .portal-action.navy {
+    padding: 12px 18px;
+    background: #ffcf63;
+  }
+  .portal-action.navy {
+    background: #092641;
+    color: white;
+  }
+  @media (min-width: 1024px) {
+    .portal .split,
+    .portal .wide {
+      padding: 68px 96px;
+    }
+    .portal .split {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 88px;
+    }
+    .portal .column,
+    .portal .wide {
+      gap: 34px;
+      padding-block: 68px;
+    }
+    .portal .stack {
+      gap: 23px;
+    }
+    .portal h2:not(.label),
+    .portal .heading {
+      font-size: 45px;
+    }
+    .portal .row-title {
+      font-size: 26px;
+    }
+    .portal .copy {
+      font-size: 19px;
+    }
+  }
+}

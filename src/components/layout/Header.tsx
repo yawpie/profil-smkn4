@@ -25,11 +25,11 @@ function isNavActive(pathname: string, href: string): boolean {
   if (href === "/informasi") {
     return (
       pathname === "/informasi" ||
-      pathname.startsWith("/prestasi") ||
       pathname.startsWith("/pengumuman") ||
       pathname.startsWith("/artikel")
     );
   }
+  if (href === "/ekstrakurikuler" && pathname.startsWith("/prestasi")) return true;
   return pathname.startsWith(href);
 }
 
@@ -79,7 +79,7 @@ const Header: FC = () => {
           </div>
         </Link>
 
-        <nav aria-label="Navigasi utama" className="hidden lg:flex items-center gap-[35px]">
+        <nav aria-label="Navigasi utama" className="hidden lg:flex items-center gap-4 xl:gap-[35px]">
           {NAV_ITEMS.map((item) => {
             const active = isNavActive(pathname, item.href);
             return (
@@ -123,7 +123,7 @@ const Header: FC = () => {
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
-          aria-label="Buka menu navigasi"
+          aria-label={open ? "Tutup menu navigasi" : "Buka menu navigasi"}
           className="lg:hidden inline-flex items-center gap-[12px] text-[#092641] py-2"
         >
           <span className="font-dm-sans font-bold text-[14px] leading-[18px]">
@@ -138,7 +138,7 @@ const Header: FC = () => {
       {open && (
         <nav
           aria-label="Navigasi seluler"
-          className="lg:hidden bg-[#092641] text-white px-[22px] py-6 border-t border-[#35526d]"
+          className="lg:hidden max-h-[calc(100dvh-75px)] overflow-y-auto bg-[#092641] text-white px-[22px] py-6 border-t border-[#35526d]"
         >
           <ul className="flex flex-col gap-3">
             {NAV_ITEMS.map((item) => {
@@ -160,7 +160,7 @@ const Header: FC = () => {
           </ul>
           <div className="my-4 h-px w-full bg-[#35526d]" />
           <ul className="flex flex-col gap-2.5 text-[14px] text-[#b5ccd8]">
-            {QUICK_LINKS.map((item) => (
+            {[...QUICK_LINKS, { label: "Prestasi", href: "/prestasi" }, { label: "Artikel", href: "/artikel" }].map((item) => (
               <li key={item.href}>
                 <Link
                   href={item.href}
