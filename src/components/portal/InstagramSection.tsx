@@ -1,4 +1,5 @@
 import React, { type FC, useEffect, useState } from "react";
+import { apiGet } from "@/utils/apiClient";
 import {
   FALLBACK_INSTAGRAM_POSTS,
   INSTAGRAM_HANDLE,
@@ -33,10 +34,8 @@ const InstagramSection: FC = () => {
 
     const load = async () => {
       try {
-        const res = await fetch("/api/social-feed");
-        if (!res.ok) return;
-        const data = (await res.json()) as InstagramFeedResponse;
-        if (!active || !Array.isArray(data.posts) || data.posts.length === 0) {
+        const data = await apiGet<InstagramFeedResponse>("/social-feed");
+        if (!active || !Array.isArray(data?.posts) || data.posts.length === 0) {
           return;
         }
         setPosts(data.posts.slice(0, 4));
