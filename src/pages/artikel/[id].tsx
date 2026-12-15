@@ -62,6 +62,9 @@ export const getStaticProps: GetStaticProps<ArticleDetailPageProps> = async (con
     const queryParam = isUuid ? `id=${param}` : `slug=${param}`;
     const res = await apiGet<ArticleApi>(`/articles?${queryParam}`);
     if (res) {
+      if (res.status && res.status !== "PUBLISHED") {
+        return { notFound: true };
+      }
       const article: Article = {
         id: res.articles_id,
         title: res.title,
