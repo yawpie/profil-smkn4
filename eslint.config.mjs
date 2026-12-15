@@ -14,19 +14,7 @@ const eslintConfig = [
   
   {
     files: ['**/*.{js,jsx,ts,tsx}'],
-    languageOptions: {
-      parser: tsParser,
-      parserOptions: { project: ['./tsconfig.json'] }, // optional but fine
-    },
-    plugins: {
-      next: nextPlugin, // load Next rules
-    },
-    rules: {
-      // Either form works once the plugin is loaded:
-      '@next/next/no-img-element': 'off',
-      // or:
-      // 'next/no-img-element': 'off',
-    },
+    rules: { '@next/next/no-img-element': 'off' },
   },
 ];
 
