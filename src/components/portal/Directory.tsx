@@ -4,8 +4,15 @@ import type { TeacherApi } from "@/types/Teacher";
 import { list, pageNumber, type Listing } from "@/utils/portalList";
 import PortalPage, { Action } from "./PortalPage";
 import Pagination from "./Pagination";
+import Photo from "./Photo";
 
-type Person = { id: string; name: string; role: string; nip: string | null };
+type Person = {
+  id: string;
+  name: string;
+  role: string;
+  nip: string | null;
+  imageUrl: string | null;
+};
 type Props = { staff: boolean; name: string; people: Listing<Person> | null };
 
 export const directoryProps =
@@ -28,6 +35,7 @@ export const directoryProps =
           name: p.name.trim(),
           role: ("mata_pelajaran" in p && p.mata_pelajaran) || p.jabatan,
           nip: "guru_id" in p ? p.nip?.trim() || null : null,
+          imageUrl: "guru_id" in p ? p.image_url?.trim() || null : null,
         })),
       };
     } catch {
@@ -106,13 +114,14 @@ export default function Directory({ staff, people, name }: Props) {
                   ) : (
                     <span
                       aria-hidden
-                      className="paper size-[52px] shrink-0 grid place-items-center text-lg font-bold"
+                      className="paper relative size-[52px] shrink-0 overflow-hidden grid place-items-center text-lg font-bold"
                     >
                       {p.name
                         .split(/\s+/)
                         .slice(0, 2)
                         .map((s) => s[0])
                         .join("")}
+                      <Photo src={p.imageUrl} alt="" ratio="absolute inset-0 h-full" />
                     </span>
                   )}
                   <div>
