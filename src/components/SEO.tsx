@@ -1,25 +1,31 @@
-import Head from 'next/head';
-import { IS_PREVIEW } from '@/utils/site';
+﻿import Head from 'next/head';
+import { useRouter } from 'next/router';
+import { IS_PREVIEW, canonicalUrl, hasActiveSearch } from '@/utils/site';
 
 interface SEOProps {
   title?: string;
   description?: string;
   image?: string;
-  url?: string;
+  /** Canonical path override, e.g. a published article slug path. Defaults to the current route. */
+  path?: string;
 }
 
 const SEO: React.FC<SEOProps> = ({ 
   title = "SMKN 4 Mataram", 
   description = "Website Resmi SMKN 4 Mataram. Menjadi institusi unggul dalam mencetak lulusan yang kompeten, berkarakter, dan berdaya saing.",
   image = "/default-og.JPG", // Disarankan memiliki gambar cover default
-  url = "https://smkn4mtr.sch.id"
+  path
 }) => {
+  const { asPath } = useRouter();
   const pageTitle = title === "SMKN 4 Mataram" ? title : `${title} | SMKN 4 Mataram`;
+  const url = canonicalUrl(path ?? asPath);
+  const noindex = IS_PREVIEW || hasActiveSearch(asPath);
 
   return (
     <Head>
       <title key="title">{pageTitle}</title>
       <meta name="description" content={description} key="description" />
+      <link rel="canonical" href={url} key="canonical" />
       
       {/* Open Graph / Facebook */}
       <meta property="og:type" content="website" key="ogtype" />
@@ -36,7 +42,7 @@ const SEO: React.FC<SEOProps> = ({
       <meta property="twitter:image" content={image} key="twimage" />
 
       <meta name="viewport" content="width=device-width, initial-scale=1" />
-      <meta name="robots" content={IS_PREVIEW ? "noindex, follow" : "index, follow"} key="robots" />
+      <meta name="robots" content={noindex ? "noindex, follow" : "index, follow"} key="robots" />
     </Head>
   );
 };

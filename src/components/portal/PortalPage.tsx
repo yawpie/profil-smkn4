@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { useRouter } from "next/router";
 import type { ReactNode } from "react";
 import SEO from "@/components/SEO";
 import MainLayout from "@/components/layout/MainLayout";
@@ -11,6 +10,7 @@ type PageProps = {
   children: ReactNode;
   description?: string;
   image?: string;
+  canonicalPath?: string;
 };
 
 export default function PortalPage({
@@ -19,15 +19,15 @@ export default function PortalPage({
   children,
   description,
   image,
+  canonicalPath,
 }: PageProps) {
-  const { asPath } = useRouter();
   return (
     <MainLayout>
       <SEO
         title={title}
         description={description}
         image={image}
-        url={"https://smkn4mtr.sch.id" + asPath.split("?")[0]}
+        path={canonicalPath}
       />
       <PageHeaderBanner eyebrow={category} title={title} />
       <div className="portal">{children}</div>
