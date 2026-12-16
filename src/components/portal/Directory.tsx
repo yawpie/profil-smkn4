@@ -5,7 +5,7 @@ import { list, pageNumber, type Listing } from "@/utils/portalList";
 import PortalPage, { Action } from "./PortalPage";
 import Pagination from "./Pagination";
 
-type Person = { id: string; name: string; role: string };
+type Person = { id: string; name: string; role: string; nip: string | null };
 type Props = { staff: boolean; name: string; people: Listing<Person> | null };
 
 export const directoryProps =
@@ -27,6 +27,7 @@ export const directoryProps =
           id: "guru_id" in p ? p.guru_id : p.staff_id,
           name: p.name.trim(),
           role: ("mata_pelajaran" in p && p.mata_pelajaran) || p.jabatan,
+          nip: "guru_id" in p ? p.nip?.trim() || null : null,
         })),
       };
     } catch {
@@ -117,6 +118,7 @@ export default function Directory({ staff, people, name }: Props) {
                   <div>
                     <p className="row-title">{p.name}</p>
                     <p className="meta">{p.role}</p>
+                    {p.nip && <p className="meta">NIP {p.nip}</p>}
                   </div>
                 </li>
               ))}
