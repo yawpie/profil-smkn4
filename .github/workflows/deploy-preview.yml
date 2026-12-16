@@ -22,94 +22,109 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     environment: preview
+
     permissions:
       contents: read
       packages: write
+
     steps:
-      - name: Resolve preview application and domain
+      - name: Validate preview configuration
         id: target
         env:
           DOKPLOY_URL: ${{ vars.DOKPLOY_URL }}
           DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
-          PRODUCTION_APP_ID: ${{ vars.PREVIEW_DOKPLOY_APPLICATION_ID }}
+          APPLICATION_ID: ${{ vars.PREVIEW_DOKPLOY_APPLICATION_ID }}
+          PREVIEW_BASE_URL: ${{ vars.PREVIEW_BASE_URL }}
+          API_BASE_URL: ${{ vars.NEXT_PUBLIC_API_BASE_URL }}
         run: |
-          if [[ "$DOKPLOY_URL" != https://* || -z "$DOKPLOY_API_KEY" || -z "$PRODUCTION_APP_ID" ]]; then
-            echo "::error::Check DOKPLOY_URL, DOKPLOY_API_KEY, and PREVIEW_DOKPLOY_APPLICATION_ID"
+          set -euo pipefail
+
+          if [[ "$DOKPLOY_URL" != https://* ]]; then
+            echo "::error::Invalid DOKPLOY_URL"
             exit 1
           fi
 
-          dokploy_get() {
-            curl --fail --silent --show-error --max-time 30 \
-              --header "x-api-key: $DOKPLOY_API_KEY" \
-              "${DOKPLOY_URL%/}/api/$1" "${@:2}"
-          }
-
-          projects="$(dokploy_get project.all)"
-          if ! app_id="$(jq -er --arg production "$PRODUCTION_APP_ID" '
-            [ .[]
-              | [ .environments[].applications[] ] as $apps
-              | select(any($apps[]; .applicationId == $production))
-              | $apps[]
-              | select(.name == "frontend-preview" and .applicationId != $production)
-              | .applicationId ]
-            | select(length == 1) | .[0] | select(type == "string" and length > 0)
-          ' <<< "$projects")"; then
-            echo "::error::Expected one frontend-preview application in the production frontend project in Dokploy"
+          if [[ -z "$DOKPLOY_API_KEY" ]]; then
+            echo "::error::Missing DOKPLOY_API_KEY"
             exit 1
           fi
 
-          domains="$(dokploy_get domain.byApplicationId --get --data-urlencode "applicationId=$app_id")"
-          if ! host="$(jq -er '
-            [ .[] | select(.https == true and .path == "/") | .host ]
-            | select(length == 1) | .[0] | select(test("^[a-zA-Z0-9.-]+$"))
-          ' <<< "$domains")"; then
-            echo "::error::Expected one HTTPS root domain for frontend-preview in Dokploy"
+          if [[ -z "$APPLICATION_ID" ]]; then
+            echo "::error::Missing PREVIEW_DOKPLOY_APPLICATION_ID"
             exit 1
           fi
+
+          if [[ ! "$PREVIEW_BASE_URL" =~ ^https://[a-zA-Z0-9.-]+(:[0-9]+)?/?$ ]]; then
+            echo "::error::PREVIEW_BASE_URL must be a valid HTTPS base URL"
+            exit 1
+          fi
+
+          if [[ -z "$API_BASE_URL" ]]; then
+            echo "::error::Missing NEXT_PUBLIC_API_BASE_URL"
+            exit 1
+          fi
+
+          BASE_URL="${PREVIEW_BASE_URL%/}"
 
           {
-            echo "application_id=$app_id"
-            echo "base_url=https://$host"
+            echo "application_id=$APPLICATION_ID"
+            echo "base_url=$BASE_URL"
+            echo "health_url=$BASE_URL/api/health"
           } >> "$GITHUB_OUTPUT"
+
+          echo "Preview URL: $BASE_URL"
+          echo "Health URL: $BASE_URL/api/health"
+
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
       - name: Set preview image name
         id: image
         env:
           REPOSITORY: ${{ github.repository }}
-        run: echo "name=ghcr.io/${REPOSITORY,,}-preview" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "name=ghcr.io/${REPOSITORY,,}-preview" >> "$GITHUB_OUTPUT"
+
       - uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         id: build
         with:
           context: .
           file: ./Dockerfile
           push: true
+
           build-args: |
             NODE_VERSION=24-alpine@sha256:44fce696f38ba8c987c4db89954051000bbd05ffd8d8659ba15ed4a8602e937f
             APP_REVISION=${{ github.sha }}
             NEXT_PUBLIC_API_BASE_URL=${{ vars.NEXT_PUBLIC_API_BASE_URL }}
             NEXT_PUBLIC_BASE_URL=${{ steps.target.outputs.base_url }}
+
           tags: ${{ steps.image.outputs.name }}:sha-${{ github.sha }}
+
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
+
           cache-from: type=gha,scope=frontend-preview
           cache-to: type=gha,mode=max,scope=frontend-preview
+
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24'
+
       - name: Deploy image digest and verify preview revision
         env:
           DOKPLOY_URL: ${{ vars.DOKPLOY_URL }}
           DOKPLOY_APPLICATION_ID: ${{ steps.target.outputs.application_id }}
           DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
           IMAGE: ${{ steps.image.outputs.name }}@${{ steps.build.outputs.digest }}
-          FRONTEND_HEALTH_URL: ${{ steps.target.outputs.base_url }}/api/health
+          FRONTEND_HEALTH_URL: ${{ steps.target.outputs.health_url }}
         run: node scripts/deploy-dokploy.cjs
