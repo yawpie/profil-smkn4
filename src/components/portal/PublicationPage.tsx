@@ -34,8 +34,15 @@ export default function PublicationPage({
   return (
     <PortalPage
       category="Informasi"
-      title={detail ? "Detail " + noun : section}
-      description={detail ? stripHtml(first?.content).slice(0, 160) : undefined}
+      title={detail && first ? first.title : section}
+      description={
+        detail
+          ? stripHtml(first?.content).slice(0, 160) || first?.title
+          : article
+            ? "Artikel dan berita terbaru dari SMK Negeri 4 Mataram: kegiatan sekolah, prestasi, dan informasi pendidikan."
+            : "Pengumuman resmi SMK Negeri 4 Mataram untuk siswa, orang tua, dan masyarakat."
+      }
+      type={detail && article ? "article" : "website"}
       image={detail ? photoUrl(first?.image_url) || undefined : undefined}
       canonicalPath={canonicalPath}
     >

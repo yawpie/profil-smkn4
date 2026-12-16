@@ -47,7 +47,11 @@ export async function getServerSideProps(ctx: GetServerSidePropsContext) {
 }
 export default function Facilities({ items, busana }: Props) {
   return (
-    <PortalPage title="Fasilitas" category="SMK Negeri 4 Mataram">
+    <PortalPage
+      title="Fasilitas"
+      category="SMK Negeri 4 Mataram"
+      description="Fasilitas belajar dan praktik SMK Negeri 4 Mataram: ruang kelas, laboratorium, bengkel, dan sarana pendukung."
+    >
       {!items?.data.length && (
         <p className="column">
           {items

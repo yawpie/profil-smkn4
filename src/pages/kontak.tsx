@@ -3,7 +3,11 @@ import PortalPage, { Action } from "@/components/portal/PortalPage";
 
 export default function Kontak() {
   return (
-    <PortalPage category="Kontak" title="Hubungi kami">
+    <PortalPage
+      category="Kontak"
+      title="Hubungi kami"
+      description="Alamat, telepon, email, dan media sosial resmi SMK Negeri 4 Mataram untuk menghubungi sekolah."
+    >
       <div className="paper">
         <section className="split">
           <Image

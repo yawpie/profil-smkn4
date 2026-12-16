@@ -30,15 +30,14 @@ export default function Detail({ item }: { item: AchievementApi }) {
   const title = stripHtml(item.description) || item.title;
   return (
     <PortalPage
-      title="Prestasi siswa"
+      title={title}
       category="Kesiswaan"
-      description={title}
+      description={stripHtml(item.content).slice(0, 160) || title}
       image={photoUrl(item.image_url) || undefined}
     >
       <div className="paper">
         <article className="column">
           <p className="label">{item.title}</p>
-          <h2>{title}</h2>
           <time className="meta" dateTime={item.publishDate}>
             {formatPortalDate(item.publishDate)}
           </time>

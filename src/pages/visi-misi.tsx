@@ -11,7 +11,11 @@ const missions = [
 
 export default function VisiMisi() {
   return (
-    <PortalPage category="Profil" title="Visi dan misi">
+    <PortalPage
+      category="Profil"
+      title="Visi dan misi"
+      description="Visi dan misi SMK Negeri 4 Mataram dalam mencetak lulusan yang kompeten, berkarakter, dan berdaya saing."
+    >
       <div className="paper">
         <section className="split">
           <div className="stack">

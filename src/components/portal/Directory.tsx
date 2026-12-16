@@ -64,6 +64,11 @@ export default function Directory({ staff, people, name }: Props) {
     <PortalPage
       category="Profil"
       title={staff ? "Staf sekolah" : "Daftar guru"}
+      description={
+        staff
+          ? "Daftar tenaga kependidikan dan staf SMK Negeri 4 Mataram."
+          : "Daftar guru dan tenaga pengajar SMK Negeri 4 Mataram."
+      }
     >
       <section className={staff ? "column" : "wide"}>
         {(name || !!people?.total) && (

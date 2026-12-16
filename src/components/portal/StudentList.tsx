@@ -47,6 +47,11 @@ export default function StudentList({
     <PortalPage
       title={clubs ? "Ekstrakurikuler" : "Prestasi siswa"}
       category="Kesiswaan"
+      description={
+        clubs
+          ? "Daftar kegiatan ekstrakurikuler SMK Negeri 4 Mataram untuk mengembangkan minat dan bakat siswa."
+          : "Prestasi siswa SMK Negeri 4 Mataram di bidang akademik, kompetisi, dan kegiatan sekolah."
+      }
     >
       {feature && "name" in feature && (
         <div className="paper">
