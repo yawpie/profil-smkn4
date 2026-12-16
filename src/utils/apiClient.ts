@@ -7,6 +7,22 @@ export interface ApiError {
   message: string;
 }
 
+export const UUID_RE = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+
+export function isNotFoundError(
+  error: unknown,
+  legacyMessage: string,
+): boolean {
+  if (!error || typeof error !== "object") return false;
+  const { status, message } = error as Partial<ApiError>;
+  if (status === 404) return true;
+  return (
+    status === 400 &&
+    typeof message === "string" &&
+    message.trim().toLowerCase() === legacyMessage.toLowerCase()
+  );
+}
+
 export async function apiRequest<T>(
   path: string,
   options: {

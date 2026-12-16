@@ -10,7 +10,13 @@ export default function Pagination({
   const { pathname, query } = useRouter();
   const pages = Math.max(1, Math.ceil(total / pageSize));
   if (pages === 1 && page === 1) return null;
-  const href = (n: number) => ({ pathname, query: { ...query, page: n } });
+  const href = (n: number) => {
+    const nextQuery: Record<string, string> = {};
+    const nama = typeof query.nama === "string" ? query.nama.trim() : "";
+    if (nama) nextQuery.nama = nama;
+    if (n > 1) nextQuery.page = String(n);
+    return { pathname, query: nextQuery };
+  };
   return (
     <nav
       aria-label="Halaman"

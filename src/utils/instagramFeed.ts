@@ -31,7 +31,7 @@ export const FALLBACK_INSTAGRAM_POSTS: InstagramPostItem[] = [
     caption:
       "Siswa program keahlian Kuliner mengasah teknik memasak, penyajian, dan standar kebersihan dapur industri bersama guru produktif.",
     permalink: INSTAGRAM_URL,
-    imageUrl: "/images/portal/hero-kuliner.png",
+    imageUrl: "/images/portal/hero-kuliner-960.webp",
   },
   {
     id: "ig-fallback-2",
@@ -41,7 +41,7 @@ export const FALLBACK_INSTAGRAM_POSTS: InstagramPostItem[] = [
     caption:
       "Pembelajaran berbasis praktik langsung menyiapkan siswa Perhotelan menghadapi Praktik Kerja Lapangan di industri pariwisata NTB.",
     permalink: INSTAGRAM_URL,
-    imageUrl: "/images/portal/jurusan-perhotelan.png",
+    imageUrl: "/images/portal/jurusan-perhotelan.webp",
   },
   {
     id: "ig-fallback-3",
@@ -51,7 +51,7 @@ export const FALLBACK_INSTAGRAM_POSTS: InstagramPostItem[] = [
     caption:
       "Mulai dari pembuatan pola hingga penyelesaian akhir karya busana siswa SMKN 4 Mataram.",
     permalink: INSTAGRAM_URL,
-    imageUrl: "/images/portal/fasilitas-busana.png",
+    imageUrl: "/images/portal/fasilitas-busana.webp",
   },
   {
     id: "ig-fallback-4",
@@ -61,6 +61,6 @@ export const FALLBACK_INSTAGRAM_POSTS: InstagramPostItem[] = [
     caption:
       "Selain ruang praktik kejuruan, siswa aktif berkarya melalui berbagai kegiatan ekstrakurikuler di sekolah.",
     permalink: INSTAGRAM_URL,
-    imageUrl: "/images/portal/smeka-choir.png",
+    imageUrl: "/images/portal/smeka-choir.webp",
   },
 ];

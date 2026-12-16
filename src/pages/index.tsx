@@ -2,88 +2,98 @@ import {
   majorName,
   orderedMajors,
   photoUrl,
-} from "@/components/portal/portalData";
-import React, { useEffect, useState } from "react";
-import Link from "next/link";
-import MainLayout from "@/components/layout/MainLayout";
-import SEO from "@/components/SEO";
-import KesiswaanSection from "@/components/portal/KesiswaanSection";
-import InstagramSection from "@/components/portal/InstagramSection";
-import {
   FALLBACK_MAJORS,
   FALLBACK_STATS,
   type PortalMajorItem,
   type PortalStats,
 } from "@/components/portal/portalData";
+import React from "react";
+import Link from "next/link";
+import MainLayout from "@/components/layout/MainLayout";
+import SEO from "@/components/SEO";
+import KesiswaanSection from "@/components/portal/KesiswaanSection";
+import InstagramSection from "@/components/portal/InstagramSection";
+import Photo from "@/components/portal/Photo";
 import type { DashboardTotalsResponse } from "@/types/DashboardTotals";
 import type { MajorsApiEnvelope } from "@/types/Major";
 import type { SlidesApiEnvelope } from "@/types/Slide";
 import { apiGet } from "@/utils/apiClient";
 
-const FALLBACK_BUILDING_IMG = "/images/portal/gedung-sekolah.png";
+const FALLBACK_BUILDING_IMG = "/images/portal/gedung-sekolah.webp";
 
-export default function HomePage() {
-  const [majors, setMajors] = useState<PortalMajorItem[]>(FALLBACK_MAJORS);
-  const [stats, setStats] = useState<PortalStats>(FALLBACK_STATS);
-  const [buildingImg, setBuildingImg] = useState<string>(FALLBACK_BUILDING_IMG);
+type HomePageProps = {
+  majors?: PortalMajorItem[];
+  stats?: PortalStats;
+  buildingImg?: string;
+};
 
-  useEffect(() => {
-    let active = true;
+export async function getServerSideProps() {
+  const [slidesRes, majorsRes, statsRes] = await Promise.allSettled([
+    apiGet<SlidesApiEnvelope>("/slides"),
+    apiGet<MajorsApiEnvelope>("/majors?page=1&limit=20"),
+    apiGet<DashboardTotalsResponse>("/stats"),
+  ]);
 
-    const load = async () => {
-      const [slidesRes, majorsRes, statsRes] = await Promise.allSettled([
-        apiGet<SlidesApiEnvelope>("/slides"),
-        apiGet<MajorsApiEnvelope>("/majors?page=1&limit=10"),
-        apiGet<DashboardTotalsResponse>("/stats"),
-      ]);
+  let buildingImg = FALLBACK_BUILDING_IMG;
+  if (
+    slidesRes.status === "fulfilled" &&
+    Array.isArray(slidesRes.value?.data)
+  ) {
+    const activeSlide = slidesRes.value.data
+      .filter((s) => s.isActive && Boolean(s.image_url))
+      .sort((a, b) => a.order - b.order)[0];
+    if (activeSlide?.image_url) {
+      buildingImg = photoUrl(activeSlide.image_url) || FALLBACK_BUILDING_IMG;
+    }
+  }
 
-      if (!active) return;
+  let majors: PortalMajorItem[] = FALLBACK_MAJORS;
+  if (
+    majorsRes.status === "fulfilled" &&
+    Array.isArray(majorsRes.value?.data) &&
+    majorsRes.value.data.length > 0
+  ) {
+    majors = orderedMajors(majorsRes.value.data)
+      .slice(0, 5)
+      .map((m, i) => {
+        const id = typeof m.id === "string" && m.id.trim() ? m.id.trim() : "";
+        return {
+          ...(id ? { id } : {}),
+          name: majorName(m.name),
+          image:
+            photoUrl(m.image_url) ||
+            FALLBACK_MAJORS[i % FALLBACK_MAJORS.length].image,
+        };
+      });
+  }
 
-      if (
-        slidesRes.status === "fulfilled" &&
-        Array.isArray(slidesRes.value.data)
-      ) {
-        const activeSlide = slidesRes.value.data
-          .filter((s) => s.isActive && Boolean(s.image_url))
-          .sort((a, b) => a.order - b.order)[0];
-        if (activeSlide?.image_url) {
-          setBuildingImg(photoUrl(activeSlide.image_url));
-        }
-      }
-
-      if (
-        majorsRes.status === "fulfilled" &&
-        Array.isArray(majorsRes.value.data) &&
-        majorsRes.value.data.length > 0
-      ) {
-        setMajors(
-          orderedMajors(majorsRes.value.data)
-            .slice(0, 5)
-            .map((m) => ({
-              id: m.id,
-              name: majorName(m.name),
-              image: m.image_url || "",
-            })),
-        );
-      }
-
-      if (statsRes.status === "fulfilled" && statsRes.value.data) {
-        const d = statsRes.value.data;
-        setStats({
-          majors: d.majors ?? FALLBACK_STATS.majors,
-          teachers: d.teachers ?? FALLBACK_STATS.teachers,
-          extracurriculars:
-            d.extracurriculars ?? FALLBACK_STATS.extracurriculars,
-          achievements: d.achievements ?? FALLBACK_STATS.achievements,
-        });
-      }
+  let stats: PortalStats = FALLBACK_STATS;
+  if (statsRes.status === "fulfilled" && statsRes.value?.data) {
+    const d = statsRes.value.data;
+    stats = {
+      majors: d.majors ?? FALLBACK_STATS.majors,
+      teachers: d.teachers ?? FALLBACK_STATS.teachers,
+      extracurriculars: d.extracurriculars ?? FALLBACK_STATS.extracurriculars,
+      achievements: d.achievements ?? FALLBACK_STATS.achievements,
     };
+  }
 
-    load();
-    return () => {
-      active = false;
-    };
-  }, []);
+  return {
+    props: {
+      majors,
+      stats,
+      buildingImg,
+    },
+  };
+}
+
+export default function HomePage({
+  majors = FALLBACK_MAJORS,
+  stats = FALLBACK_STATS,
+  buildingImg = FALLBACK_BUILDING_IMG,
+}: HomePageProps) {
+  const visibleMajors = majors.slice(0, 5);
+  const hasMajorDetails = visibleMajors.some((m) => Boolean(m.id));
 
   const statItems = [
     { value: stats.majors, label: "Jurusan" },
@@ -100,96 +110,89 @@ export default function HomePage() {
       />
 
       {/* Sorotan / Hero */}
-      <section className="relative w-full bg-[#061e35] overflow-hidden">
-        <div className="lg:hidden relative min-h-[604px] bg-[#092641] flex flex-col justify-end px-[22px] py-[30px]">
-          <div className="absolute inset-x-0 top-0 h-[342px]">
-            <img
-              src="/images/portal/hero-kuliner.png"
-              alt="Praktik kuliner SMK Negeri 4 Mataram"
-              className="size-full object-cover object-[88%_center]"
-            />
+      <section className="relative w-full overflow-hidden bg-[#092641] lg:bg-[#061e35]">
+        <div className="relative flex min-h-[604px] flex-col justify-end px-[22px] py-[30px] lg:block lg:h-[614px] lg:min-h-0 lg:p-0">
+          <div className="absolute inset-x-0 top-0 h-[342px] lg:inset-0 lg:h-full">
+            <picture>
+              <source
+                type="image/avif"
+                media="(max-width: 480px)"
+                srcSet="/images/portal/hero-kuliner-mobile-480.avif 480w, /images/portal/hero-kuliner-mobile-768.avif 768w"
+                sizes="100vw"
+                width={768}
+                height={590}
+              />
+              <source
+                type="image/webp"
+                media="(max-width: 480px)"
+                srcSet="/images/portal/hero-kuliner-mobile-480.webp 480w, /images/portal/hero-kuliner-mobile-768.webp 768w"
+                sizes="100vw"
+                width={768}
+                height={590}
+              />
+              <source
+                type="image/avif"
+                srcSet="/images/portal/hero-kuliner-960.avif 960w, /images/portal/hero-kuliner-1440.avif 1440w, /images/portal/hero-kuliner-1792.avif 1792w"
+                sizes="100vw"
+                width={1792}
+                height={768}
+              />
+              <source
+                type="image/webp"
+                srcSet="/images/portal/hero-kuliner-960.webp 960w, /images/portal/hero-kuliner-1440.webp 1440w, /images/portal/hero-kuliner-1792.webp 1792w"
+                sizes="100vw"
+                width={1792}
+                height={768}
+              />
+              <img
+                src="/images/portal/hero-kuliner-1440.webp"
+                alt="Praktik kuliner SMK Negeri 4 Mataram"
+                width={1792}
+                height={768}
+                fetchPriority="high"
+                className="size-full object-cover max-[480px]:object-center object-[88%_center] lg:object-center"
+              />
+            </picture>
           </div>
           <div
             aria-hidden="true"
-            className="absolute inset-x-0 top-0 h-[355px]"
+            className="absolute inset-x-0 top-0 h-[355px] lg:hidden"
             style={{
               backgroundImage:
                 "linear-gradient(180deg, rgba(9, 38, 65, 0) 0%, rgba(9, 38, 65, 0) 50%, rgba(9, 38, 65, 0.85) 85%, rgb(9, 38, 65) 96%, rgb(9, 38, 65) 100%)",
             }}
           />
-          <div className="relative z-10 pt-[275px] flex flex-col gap-[19px] max-w-[346px]">
-            <div className="flex items-center gap-[12px]">
-              <span className="h-[2px] w-[30px] shrink-0 bg-[#ffcf63]" />
-              <p className="font-dm-sans font-bold text-[12px] leading-[18px] tracking-[1.6px] text-[#ffcf63]">
-                SMK NEGERI 4 MATARAM
-              </p>
-            </div>
-            <h1 className="font-newsreader tracking-[-1.3px]">
-              <span className="block font-medium text-[43px] leading-[47px] text-white">
-                Dari ruang praktik
-              </span>
-              <span className="block italic font-normal text-[45px] leading-[49px] tracking-[-1.5px] text-[#ffcf63]">
-                ke dunia kerja.
-              </span>
-            </h1>
-            <p className="font-dm-sans font-normal text-[16px] leading-[24px] text-white">
-              Temukan bidang yang kamu minati dan asah keterampilan bersama guru
-              SMKN 4 Mataram.
-            </p>
-            <Link
-              href="/jurusan"
-              className="bg-[#ffcf63] hover:bg-[#f3c04d] transition-colors text-[#092641] h-[50px] px-[20px] inline-flex items-center gap-[24px] w-fit"
-            >
-              <span className="font-dm-sans font-bold text-[16px] leading-[21px]">
-                Jelajahi jurusan
-              </span>
-              <span
-                aria-hidden="true"
-                className="font-sans text-[21px] leading-[28px]"
-              >
-                ↗
-              </span>
-            </Link>
-          </div>
-        </div>
-
-        <div className="hidden lg:block relative h-[614px] w-full">
-          <img
-            src="/images/portal/hero-kuliner.png"
-            alt="Praktik kuliner SMK Negeri 4 Mataram"
-            className="absolute inset-0 size-full object-cover object-center"
-          />
           <div
             aria-hidden="true"
-            className="absolute inset-0"
+            className="hidden lg:block absolute inset-0"
             style={{
               backgroundImage:
                 "linear-gradient(90deg, rgba(6, 30, 53, 0.98) 0%, rgba(6, 30, 53, 0.88) 28%, rgba(6, 30, 53, 0.57) 50%, rgba(6, 30, 53, 0.04) 69%, rgba(6, 30, 53, 0) 100%)",
             }}
           />
-          <div className="relative z-10 mx-auto flex h-full max-w-[1440px] items-center px-[96px]">
-            <div className="flex w-[685px] flex-col items-start gap-[28px]">
+          <div className="relative z-10 lg:mx-auto lg:flex lg:h-full lg:max-w-[1440px] lg:items-center lg:px-[96px]">
+            <div className="flex max-w-[346px] flex-col gap-[19px] pt-[275px] lg:w-[685px] lg:max-w-none lg:items-start lg:gap-[28px] lg:pt-0">
               <div className="flex items-center gap-[12px]">
                 <span className="h-[2px] w-[30px] shrink-0 bg-[#ffcf63]" />
                 <p className="font-dm-sans font-bold text-[12px] leading-[18px] tracking-[1.6px] text-[#ffcf63]">
                   SMK NEGERI 4 MATARAM
                 </p>
               </div>
-              <h1 className="font-newsreader">
-                <span className="block font-medium text-[83px] leading-[85px] tracking-[-2.5px] text-white">
-                  Dari ruang praktik
+              <h1 className="font-newsreader tracking-[-1.3px] lg:tracking-normal">
+                <span className="block font-medium text-[43px] leading-[47px] lg:text-[83px] lg:leading-[85px] lg:tracking-[-2.5px] text-white">
+                  Dari ruang praktik{" "}
                 </span>
-                <span className="block italic font-normal text-[85px] leading-[88px] tracking-[-1.5px] text-[#ffcf63]">
+                <span className="block italic font-normal text-[45px] leading-[49px] lg:text-[85px] lg:leading-[88px] tracking-[-1.5px] text-[#ffcf63]">
                   ke dunia kerja.
                 </span>
               </h1>
-              <p className="w-[510px] font-dm-sans font-normal text-[20px] leading-[31px] text-white">
+              <p className="font-dm-sans font-normal text-[16px] leading-[24px] lg:w-[510px] lg:text-[20px] lg:leading-[31px] text-white">
                 Temukan bidang yang kamu minati dan asah keterampilan bersama
                 guru SMKN 4 Mataram.
               </p>
               <Link
                 href="/jurusan"
-                className="bg-[#ffcf63] hover:bg-[#f3c04d] transition-colors text-[#092641] h-[50px] px-[20px] inline-flex items-center gap-[24px]"
+                className="bg-[#ffcf63] hover:bg-[#f3c04d] transition-colors text-[#092641] h-[50px] px-[20px] inline-flex items-center gap-[24px] w-fit"
               >
                 <span className="font-dm-sans font-bold text-[16px] leading-[21px]">
                   Jelajahi jurusan
@@ -220,38 +223,72 @@ export default function HomePage() {
               Program keahlian
             </h2>
             <div className="border-t border-[#d1d9dd]">
-              {majors.slice(0, 5).map((major, index) => (
-                <Link
-                  key={major.id || major.name}
-                  href={major.id ? `/jurusan/${major.id}` : "/jurusan"}
-                  className="group flex h-[58px] lg:h-[67px] items-center justify-between border-b border-[#d1d9dd] transition-colors hover:bg-[#092641]/[0.03]"
-                >
-                  <div className="flex items-center gap-[15px] lg:gap-[24px]">
-                    <span className="font-dm-sans font-medium text-[13px] leading-[17px] text-[#526679]">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-                    <span className="font-newsreader font-medium text-[23px] leading-[29px] lg:text-[30px] lg:leading-[36px] tracking-[-0.4px] text-[#092641] group-hover:text-[#0a3458]">
-                      {major.name}
-                    </span>
-                  </div>
-                  <span
-                    aria-hidden="true"
-                    className="font-sans text-[19px] leading-[25px] lg:text-[23px] lg:leading-[30px] text-[#0a3458] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+              {visibleMajors.map((major, index) => {
+                const number = String(index + 1).padStart(2, "0");
+                return major.id ? (
+                  <Link
+                    key={major.id}
+                    href={`/jurusan/${encodeURIComponent(major.id)}`}
+                    className="group flex h-[58px] lg:h-[67px] items-center justify-between border-b border-[#d1d9dd] transition-colors hover:bg-[#092641]/[0.03]"
                   >
-                    ↗
-                  </span>
-                </Link>
-              ))}
+                    <div className="flex items-center gap-[15px] lg:gap-[24px]">
+                      <span className="font-dm-sans font-medium text-[13px] leading-[17px] text-[#526679]">
+                        {number}
+                      </span>
+                      <span className="font-newsreader font-medium text-[23px] leading-[29px] lg:text-[30px] lg:leading-[36px] tracking-[-0.4px] text-[#092641] group-hover:text-[#0a3458]">
+                        {major.name}
+                      </span>
+                    </div>
+                    <span
+                      aria-hidden="true"
+                      className="font-sans text-[19px] leading-[25px] lg:text-[23px] lg:leading-[30px] text-[#0a3458] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                    >
+                      ↗
+                    </span>
+                  </Link>
+                ) : (
+                  <div
+                    key={major.name}
+                    className="flex h-[58px] lg:h-[67px] items-center justify-between border-b border-[#d1d9dd]"
+                  >
+                    <div className="flex items-center gap-[15px] lg:gap-[24px]">
+                      <span className="font-dm-sans font-medium text-[13px] leading-[17px] text-[#526679]">
+                        {number}
+                      </span>
+                      <span className="font-newsreader font-medium text-[23px] leading-[29px] lg:text-[30px] lg:leading-[36px] tracking-[-0.4px] text-[#092641]">
+                        {major.name}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
+            {!hasMajorDetails && (
+              <Link
+                href="/jurusan"
+                className="group inline-flex items-center gap-[12px] text-[#092641] w-fit pt-1"
+              >
+                <span className="font-dm-sans font-bold text-[15px] leading-[20px] lg:text-[17px] lg:leading-[22px]">
+                  Lihat semua jurusan
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="font-sans text-[20px] leading-[26px] lg:text-[22px] lg:leading-[29px] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                >
+                  ↗
+                </span>
+              </Link>
+            )}
           </div>
 
           <div className="w-full lg:w-[616px] flex flex-col gap-[14px]">
             <div className="h-[205px] sm:h-[320px] lg:h-[398px] w-full overflow-hidden bg-[#d1d9dd]/40">
-              <img
+              <Photo
                 src={buildingImg}
-                onError={() => setBuildingImg(FALLBACK_BUILDING_IMG)}
+                fallback={FALLBACK_BUILDING_IMG}
                 alt="Dokumentasi SMK Negeri 4 Mataram"
-                className="size-full object-cover"
+                ratio="size-full"
+                sizes="(min-width: 1024px) 616px, 92vw"
               />
             </div>
             <Link

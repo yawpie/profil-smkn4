@@ -19,26 +19,26 @@ export type PortalAchievementItem = {
 };
 
 export const FALLBACK_MAJORS: PortalMajorItem[] = [
-  { name: "Kuliner", image: "/images/portal/jurusan-kuliner.png" },
-  { name: "Perhotelan", image: "/images/portal/jurusan-perhotelan.png" },
-  { name: "Busana", image: "/images/portal/jurusan-busana.png" },
-  { name: "Usaha Layanan Wisata", image: "/images/portal/jurusan-ulw.png" },
+  { name: "Kuliner", image: "/images/portal/jurusan-kuliner.webp" },
+  { name: "Perhotelan", image: "/images/portal/jurusan-perhotelan.webp" },
+  { name: "Busana", image: "/images/portal/jurusan-busana.webp" },
+  { name: "Usaha Layanan Wisata", image: "/images/portal/jurusan-ulw.webp" },
   {
     name: "Tata Kecantikan & Spa",
-    image: "/images/portal/jurusan-kecantikan.png",
+    image: "/images/portal/jurusan-kecantikan.webp",
   },
 ];
 
 export function resolveMajorFallbackImage(name: string, index: number): string {
   const lower = name.toLowerCase();
   if (lower.includes("kuliner") || lower.includes("boga"))
-    return "/images/portal/jurusan-kuliner.png";
-  if (lower.includes("hotel")) return "/images/portal/jurusan-perhotelan.png";
-  if (lower.includes("busana")) return "/images/portal/jurusan-busana.png";
+    return "/images/portal/jurusan-kuliner.webp";
+  if (lower.includes("hotel")) return "/images/portal/jurusan-perhotelan.webp";
+  if (lower.includes("busana")) return "/images/portal/jurusan-busana.webp";
   if (lower.includes("wisata") || lower.includes("ulw"))
-    return "/images/portal/jurusan-ulw.png";
+    return "/images/portal/jurusan-ulw.webp";
   if (lower.includes("kecantikan") || lower.includes("spa"))
-    return "/images/portal/jurusan-kecantikan.png";
+    return "/images/portal/jurusan-kecantikan.webp";
   return FALLBACK_MAJORS[index % FALLBACK_MAJORS.length].image;
 }
 
@@ -75,12 +75,12 @@ export const FALLBACK_EXTRACURRICULAR = {
   name: "SMEKA Choir",
   description:
     "Suka bernyanyi? Kenali tim paduan suara sekolah dan temukan kegiatan lain yang sesuai dengan minatmu.",
-  image: "/images/portal/smeka-choir.png",
+  image: "/images/portal/smeka-choir.webp",
 };
 
 export const FALLBACK_FACILITY = {
   name: "Ruang praktik busana",
-  image: "/images/portal/fasilitas-busana.png",
+  image: "/images/portal/fasilitas-busana.webp",
 };
 
 export const ID_MONTHS_SHORT = [

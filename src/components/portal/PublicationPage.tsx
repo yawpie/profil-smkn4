@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Publication } from "@/utils/publications";
+import { publicationPath } from "@/utils/site";
 import PortalPage, { Action } from "./PortalPage";
 import Photo from "./Photo";
 import RichTextRenderer from "@/components/RichTextRenderer";
@@ -23,12 +24,33 @@ export default function PublicationPage({
     noun = section.toLowerCase(),
     path = "/" + noun;
   const first = items?.[0];
+  const canonicalPath =
+    detail && first
+      ? publicationPath(article, {
+          id: "articles_id" in first ? first.articles_id : first.id,
+          slug: "articles_id" in first ? first.slug : null,
+        })
+      : undefined;
   return (
     <PortalPage
       category="Informasi"
-      title={detail ? "Detail " + noun : section}
-      description={detail ? stripHtml(first?.content).slice(0, 160) : undefined}
+      title={detail && first ? first.title : section}
+      description={
+        detail
+          ? stripHtml(first?.content).slice(0, 160) || first?.title
+          : article
+            ? "Artikel dan berita terbaru dari SMK Negeri 4 Mataram: kegiatan sekolah, prestasi, dan informasi pendidikan."
+            : "Pengumuman resmi SMK Negeri 4 Mataram untuk siswa, orang tua, dan masyarakat."
+      }
+      type={detail && article ? "article" : "website"}
+      parent={detail ? { name: section, path } : undefined}
+      article={
+        detail && article && first && "articles_id" in first
+          ? { published: first.published_date, author: first.admin?.username }
+          : undefined
+      }
       image={detail ? photoUrl(first?.image_url) || undefined : undefined}
+      canonicalPath={canonicalPath}
     >
       <div className={detail ? "" : "paper"}>
         <section className="column">
@@ -126,10 +148,12 @@ export default function PublicationPage({
               );
             })
           )}
-          {!detail && (page > 1 || hasMore) && (
+          {!detail && items && (page > 1 || hasMore) && (
             <nav className="flex gap-6" aria-label="Halaman">
               {page > 1 && (
-                <Link href={path + "?page=" + (page - 1)}>Sebelumnya</Link>
+                <Link href={page > 2 ? path + "?page=" + (page - 1) : path}>
+                  Sebelumnya
+                </Link>
               )}
               {hasMore && (
                 <Link href={path + "?page=" + (page + 1)}>Berikutnya</Link>

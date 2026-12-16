@@ -2,10 +2,8 @@ import localFont from "next/font/local";
 
 export const newsreader = localFont({
   src: [
-    { path: "../node_modules/@fontsource/newsreader/files/newsreader-latin-400-normal.woff2", weight: "400", style: "normal" },
     { path: "../node_modules/@fontsource/newsreader/files/newsreader-latin-500-normal.woff2", weight: "500", style: "normal" },
     { path: "../node_modules/@fontsource/newsreader/files/newsreader-latin-400-italic.woff2", weight: "400", style: "italic" },
-    { path: "../node_modules/@fontsource/newsreader/files/newsreader-latin-500-italic.woff2", weight: "500", style: "italic" },
   ],
   variable: "--font-newsreader",
   display: "swap",
@@ -20,6 +18,7 @@ export const dmSans = localFont({
   ],
   variable: "--font-dm-sans",
   display: "swap",
+  adjustFontFallback: "Arial",
 });
 
 export const sourceSerif = localFont({
@@ -27,6 +26,7 @@ export const sourceSerif = localFont({
   weight: "200 900",
   variable: "--font-source-serif",
   adjustFontFallback: "Times New Roman",
+  preload: false,
 });
 
 export const merriweatherSans = localFont({
@@ -35,6 +35,7 @@ export const merriweatherSans = localFont({
     { path: "../node_modules/@fontsource/merriweather-sans/files/merriweather-sans-latin-700-normal.woff2", weight: "700" },
   ],
   variable: "--font-merriweather-sans",
+  preload: false,
 });
 
 export const dmSerifText = localFont({
@@ -42,4 +43,5 @@ export const dmSerifText = localFont({
   weight: "400",
   variable: "--font-dm-serif-text",
   adjustFontFallback: "Times New Roman",
+  preload: false,
 });

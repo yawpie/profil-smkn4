@@ -1,6 +1,6 @@
 import type { GetStaticPropsContext } from "next";
 import type { ExtracurricularApi } from "@/types/Extracurricular";
-import { apiGet } from "@/utils/apiClient";
+import { apiGet, isNotFoundError, UUID_RE } from "@/utils/apiClient";
 import PortalPage, { Action } from "@/components/portal/PortalPage";
 import Photo from "@/components/portal/Photo";
 import { stripHtml, photoUrl } from "@/components/portal/portalData";
@@ -10,11 +10,14 @@ export function getStaticPaths() {
   return { paths: [], fallback: "blocking" };
 }
 export async function getStaticProps({ params }: GetStaticPropsContext) {
-  if (typeof params?.id !== "string") return { notFound: true };
+  if (typeof params?.id !== "string" || !UUID_RE.test(params.id)) {
+    return { notFound: true };
+  }
   const item = await apiGet<ExtracurricularApi>(
     "/extracurriculars?id=" + encodeURIComponent(params.id),
   ).catch((error) => {
-    if (error.status !== 404) throw error;
+    if (!isNotFoundError(error, "Extracurricular not found")) throw error;
+    return null;
   });
   if (!item?.id) return { notFound: true, revalidate: 60 };
   return { props: { item }, revalidate: 60 };
@@ -24,6 +27,7 @@ export default function Detail({ item }: { item: ExtracurricularApi }) {
     <PortalPage
       title={item.name}
       category="Kesiswaan"
+      parent={{ name: "Ekstrakurikuler", path: "/ekstrakurikuler" }}
       description={stripHtml(item.description).slice(0, 160)}
       image={photoUrl(item.image_url) || undefined}
     >

@@ -9,10 +9,12 @@ const Footer: FC = () => {
           <div className="w-full lg:w-[425px] flex flex-col gap-[18px]">
             <Link href="/" className="flex items-center gap-[12px] w-fit">
               <img
-                src="/images/portal/lambang-smkn4.png"
+                src="/images/portal/lambang-smkn4.webp"
                 alt="Lambang SMK Negeri 4 Mataram"
                 width={54}
                 height={54}
+                loading="lazy"
+                decoding="async"
                 className="size-[40px] lg:size-[54px] object-contain"
               />
               <div className="flex flex-col gap-px whitespace-nowrap">
