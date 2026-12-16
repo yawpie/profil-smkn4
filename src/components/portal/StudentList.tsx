@@ -2,7 +2,13 @@ import Link from "next/link";
 import type { GetServerSidePropsContext } from "next";
 import type { AchievementApi } from "@/types/Achievement";
 import type { ExtracurricularApi } from "@/types/Extracurricular";
-import { list, pageNumber, type Listing } from "@/utils/portalList";
+import {
+  isOutOfRangePage,
+  list,
+  pageNumber,
+  pageRedirect,
+  type Listing,
+} from "@/utils/portalList";
 import PortalPage, { Action } from "./PortalPage";
 import Pagination from "./Pagination";
 import Photo from "./Photo";
@@ -11,11 +17,18 @@ import { stripHtml, formatPortalDate } from "./portalData";
 type Item = AchievementApi | ExtracurricularApi;
 export const studentProps =
   (clubs: boolean) => async (ctx: GetServerSidePropsContext) => {
+    const redirect = pageRedirect(ctx);
+    if (redirect) return redirect;
+    const page = pageNumber(ctx);
     const items = await list<Item>(
       clubs ? "/extracurriculars" : "/achievements",
-      pageNumber(ctx),
+      page,
     ).catch(() => null);
-    if (!items) ctx.res.statusCode = 503;
+    if (!items) {
+      ctx.res.statusCode = 503;
+    } else if (isOutOfRangePage(page, items)) {
+      return { notFound: true as const };
+    }
     return { props: { items, clubs } };
   };
 export default function StudentList({

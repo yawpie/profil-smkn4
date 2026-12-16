@@ -1,7 +1,13 @@
 import type { GetServerSidePropsContext } from "next";
 import type { Staff } from "@/types/Staff";
 import type { TeacherApi } from "@/types/Teacher";
-import { list, pageNumber, type Listing } from "@/utils/portalList";
+import {
+  isOutOfRangePage,
+  list,
+  pageNumber,
+  pageRedirect,
+  type Listing,
+} from "@/utils/portalList";
 import PortalPage, { Action } from "./PortalPage";
 import Pagination from "./Pagination";
 import Photo from "./Photo";
@@ -17,17 +23,24 @@ type Props = { staff: boolean; name: string; people: Listing<Person> | null };
 
 export const directoryProps =
   (staff: boolean) => async (ctx: GetServerSidePropsContext) => {
+    const redirect = pageRedirect(ctx);
+    if (redirect) return redirect;
+    const page = pageNumber(ctx);
     const name =
       typeof ctx.query.nama === "string" ? ctx.query.nama.trim() : "";
     let people: Props["people"] = null;
     try {
-      const { data, page, pageSize, total } = await list<Staff | TeacherApi>(
+      const listing = await list<Staff | TeacherApi>(
         staff ? "/staffs" : "/teachers",
-        pageNumber(ctx),
+        page,
         name,
       );
+      if (isOutOfRangePage(page, listing)) {
+        return { notFound: true as const };
+      }
+      const { data, page: currentPage, pageSize, total } = listing;
       people = {
-        page,
+        page: currentPage,
         pageSize,
         total,
         data: data.map((p) => ({

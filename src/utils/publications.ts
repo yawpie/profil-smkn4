@@ -5,7 +5,7 @@ import type {
   AnnouncementsApiEnvelope,
 } from "@/types/Announcement";
 import { apiGet, isNotFoundError, UUID_RE } from "./apiClient";
-import { pageNumber } from "./portalList";
+import { pageNumber, pageRedirect } from "./portalList";
 
 export type Publication = ArticleApi | AnnouncementApi;
 
@@ -181,6 +181,10 @@ export async function publishedList(
 export const publicationProps =
   (article: boolean, detail = false) =>
   async (ctx: GetServerSidePropsContext) => {
+    if (!detail) {
+      const redirect = pageRedirect(ctx);
+      if (redirect) return redirect;
+    }
     const page = pageNumber(ctx);
     try {
       if (detail) {
@@ -192,7 +196,8 @@ export const publicationProps =
           props: { article, detail, page, items: [item], hasMore: false },
         };
       }
-      const { items, hasMore } = await publishedList(article, page);
+      const { items, hasMore, outOfRange } = await publishedList(article, page);
+      if (outOfRange) return { notFound: true as const };
       return {
         props: {
           article,

@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import type { GetServerSidePropsContext } from "next";
 import { isNotFoundError, UUID_RE } from "./apiClient";
-import { publishedDetail, publishedList } from "./publications";
+import { isOutOfRangePage, pageNumber, pageRedirect } from "./portalList";
+import {
+  publicationProps,
+  publishedDetail,
+  publishedList,
+} from "./publications";
 
 const LIVE_ID = "11111111-1111-4111-8111-111111111111";
 const DRAFT_ID = "22222222-2222-4222-8222-222222222222";
@@ -201,4 +207,78 @@ test("Detail lookup maps 404 and endpoint-specific legacy 400 to null, preservin
     isNotFoundError({ status: 500, message: "Major not found" }, "Major not found"),
     false,
   );
+});
+
+test("Pagination helpers normalize invalid/first page, bound out-of-range, and preserve upstream 503", async (t) => {
+  const ctx = (
+    query: Record<string, string | string[]>,
+    resolvedUrl: string,
+  ) =>
+    ({
+      query,
+      resolvedUrl,
+      res: { statusCode: 200 },
+    }) as unknown as GetServerSidePropsContext;
+
+  assert.equal(pageNumber(ctx({}, "/artikel")), 1);
+  assert.equal(pageNumber(ctx({ page: "2" }, "/artikel?page=2")), 2);
+  assert.equal(pageNumber(ctx({ page: "0" }, "/artikel?page=0")), 1);
+  assert.equal(pageNumber(ctx({ page: "abc" }, "/artikel?page=abc")), 1);
+  assert.equal(pageNumber(ctx({ page: "02" }, "/artikel?page=02")), 1);
+
+  assert.equal(pageRedirect(ctx({}, "/artikel")), null);
+  assert.equal(pageRedirect(ctx({ page: "2" }, "/artikel?page=2")), null);
+  assert.deepEqual(pageRedirect(ctx({ page: "1" }, "/artikel?page=1")), {
+    redirect: { destination: "/artikel", statusCode: 301 },
+  });
+  assert.deepEqual(
+    pageRedirect(
+      ctx({ nama: "Budi", page: "0" }, "/daftar-guru?nama=Budi&page=0"),
+    ),
+    {
+      redirect: { destination: "/daftar-guru?nama=Budi", statusCode: 301 },
+    },
+  );
+  assert.deepEqual(
+    pageRedirect(ctx({ page: "abc" }, "//evil.com?page=abc")),
+    {
+      redirect: { destination: "/evil.com", statusCode: 301 },
+    },
+  );
+
+  assert.equal(isOutOfRangePage(1, { data: [], total: 0, pageSize: 6 }), false);
+  assert.equal(isOutOfRangePage(2, { data: [], total: 0, pageSize: 6 }), true);
+  assert.equal(isOutOfRangePage(2, { data: [], total: 6, pageSize: 6 }), true);
+  assert.equal(
+    isOutOfRangePage(2, { data: [{}], total: 12, pageSize: 6 }),
+    false,
+  );
+  assert.equal(
+    isOutOfRangePage(999, { data: [], total: 12, pageSize: 6 }),
+    true,
+  );
+
+  t.mock.method(globalThis, "fetch", async (url: string) => {
+    if (url.endsWith("articles?status=PUBLISHED&page=999&limit=10"))
+      return Response.json({
+        data: [],
+        total: 1,
+        page: 999,
+        pageSize: 10,
+        hasMore: false,
+      });
+    if (url.endsWith("articles?status=PUBLISHED&page=2&limit=10"))
+      return Response.json({ message: "Boom" }, { status: 500 });
+    throw Error("Unexpected request: " + url);
+  });
+
+  const outOfRange = await publicationProps(true, false)(
+    ctx({ page: "999" }, "/artikel?page=999"),
+  );
+  assert.deepEqual(outOfRange, { notFound: true });
+
+  const errCtx = ctx({ page: "2" }, "/artikel?page=2");
+  const errRes = await publicationProps(true, false)(errCtx);
+  assert.equal(errCtx.res.statusCode, 503);
+  assert.equal("notFound" in errRes, false);
 });

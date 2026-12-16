@@ -2,7 +2,13 @@ import type { GetServerSidePropsContext } from "next";
 import type { FacilityApi } from "@/types/Facility";
 import type { MajorsApiEnvelope } from "@/types/Major";
 import { apiGet } from "@/utils/apiClient";
-import { list, pageNumber, type Listing } from "@/utils/portalList";
+import {
+  isOutOfRangePage,
+  list,
+  pageNumber,
+  pageRedirect,
+  type Listing,
+} from "@/utils/portalList";
 import PortalPage, { Action } from "@/components/portal/PortalPage";
 import Photo from "@/components/portal/Photo";
 import Pagination from "@/components/portal/Pagination";
@@ -20,11 +26,18 @@ const labels = {
 };
 type Props = { items: Listing<FacilityApi> | null; busana: string | null };
 export async function getServerSideProps(ctx: GetServerSidePropsContext) {
+  const redirect = pageRedirect(ctx);
+  if (redirect) return redirect;
+  const page = pageNumber(ctx);
   const [items, majors] = await Promise.all([
-    list<FacilityApi>("/facilities", pageNumber(ctx)).catch(() => null),
+    list<FacilityApi>("/facilities", page).catch(() => null),
     apiGet<MajorsApiEnvelope>("/majors?limit=20").catch(() => null),
   ]);
-  if (!items) ctx.res.statusCode = 503;
+  if (!items) {
+    ctx.res.statusCode = 503;
+  } else if (isOutOfRangePage(page, items)) {
+    return { notFound: true as const };
+  }
   return {
     props: {
       items,
