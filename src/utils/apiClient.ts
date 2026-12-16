@@ -10,12 +10,13 @@ export interface ApiError {
 export async function apiRequest<T>(
   path: string,
   options: {
+    baseUrl?: string;
     method?: HttpMethod;
     body?: unknown;
     headers?: Record<string, string>;
   } = {}
 ): Promise<T> {
-  const url = `${API_BASE_URL}${path.startsWith("/") ? path : `/${path}`}`;
+  const url = `${options.baseUrl ?? API_BASE_URL}${path.startsWith("/") ? path : `/${path}`}`;
 
   const isFormData =
     typeof FormData !== "undefined" && options.body instanceof FormData;
@@ -64,8 +65,8 @@ export async function apiRequest<T>(
 }
 
 // Convenience helpers for common verbs
-export const apiGet = <T>(path: string) =>
-  apiRequest<T>(path, { method: "GET" });
+export const apiGet = <T>(path: string, baseUrl?: string) =>
+  apiRequest<T>(path, { method: "GET", baseUrl });
 
 export const apiPost = <TResponse, TBody = unknown>(
   path: string,

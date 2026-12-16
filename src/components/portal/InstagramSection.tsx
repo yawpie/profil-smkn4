@@ -34,7 +34,12 @@ const InstagramSection: FC = () => {
 
     const load = async () => {
       try {
-        const data = await apiGet<InstagramFeedResponse>("/social-feed");
+        // shortcut: the localhost dev stack uses fixed ports, configure the feed origin if they vary.
+        const localApi =
+          process.env.NODE_ENV === "development" && window.location.origin === "http://localhost:3000"
+            ? "http://localhost:3001"
+            : undefined;
+        const data = await apiGet<InstagramFeedResponse>("/social-feed", localApi);
         if (!active || !Array.isArray(data?.posts) || data.posts.length === 0) {
           return;
         }
@@ -197,7 +202,7 @@ const InstagramSection: FC = () => {
                     <h3 className="font-newsreader font-medium text-[20px] leading-[25px] lg:text-[24px] lg:leading-[30px] tracking-[-0.3px] text-[#092641] group-hover:text-[#0a3458] line-clamp-2">
                       {post.title}
                     </h3>
-                    <p className="hidden sm:block font-dm-sans font-normal text-[14px] leading-[21px] text-[#526679] line-clamp-1">
+                    <p className="hidden sm:line-clamp-1 font-dm-sans font-normal text-[14px] leading-[21px] text-[#526679]">
                       {post.caption}
                     </p>
                   </div>
