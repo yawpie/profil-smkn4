@@ -11,6 +11,7 @@ type PageProps = {
   description?: string;
   image?: string;
   canonicalPath?: string;
+  type?: "website" | "article";
 };
 
 export default function PortalPage({
@@ -20,6 +21,7 @@ export default function PortalPage({
   description,
   image,
   canonicalPath,
+  type,
 }: PageProps) {
   return (
     <MainLayout>
@@ -28,6 +30,7 @@ export default function PortalPage({
         description={description}
         image={image}
         path={canonicalPath}
+        type={type}
       />
       <PageHeaderBanner eyebrow={category} title={title} />
       <div className="portal">{children}</div>
