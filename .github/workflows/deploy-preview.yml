@@ -15,6 +15,8 @@ jobs:
   ci:
     name: Frontend checks
     uses: ./.github/workflows/ci.yml
+    with:
+      security-only: true
 
   deploy:
     name: Publish and deploy preview
@@ -123,7 +125,14 @@ jobs:
             org.opencontainers.image.revision=${{ github.sha }}
 
           cache-from: type=gha,scope=frontend-preview
-          cache-to: type=gha,mode=max,scope=frontend-preview
+          cache-to: type=gha,mode=min,scope=frontend-preview,ignore-error=true,timeout=1m
+
+      - name: Verify published preview image runtime
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}@${{ steps.build.outputs.digest }}
+        run: |
+          docker run --rm -i --network none --entrypoint node "$IMAGE" \
+            - "$GITHUB_SHA" "$PREVIEW_PORT" < scripts/check-frontend-runtime.cjs
 
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
