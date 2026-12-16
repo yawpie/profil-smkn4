@@ -16,12 +16,16 @@ test("Only published content reaches the portal, including when list status is m
   };
   const draft = { articles_id: DRAFT_ID, status: "DRAFT" };
   t.mock.method(globalThis, "fetch", async (url: string) => {
-    if (url.endsWith("articles?page=1&limit=10"))
+    if (url.endsWith("articles?status=PUBLISHED&page=1&limit=10"))
       return Response.json({
         data: [{ articles_id: DRAFT_ID }, { articles_id: LIVE_ID }],
+        hasMore: false,
       });
-    if (url.endsWith("announcement?page=1&limit=10"))
-      return Response.json({ data: [{ id: DRAFT_ID, status: "DRAFT" }] });
+    if (url.endsWith("announcement?status=PUBLISHED&page=1&limit=10"))
+      return Response.json({
+        data: [{ id: DRAFT_ID, status: "DRAFT" }],
+        hasMore: false,
+      });
     if (
       url.endsWith(`articles?id=${LIVE_ID}`) ||
       url.endsWith("articles?slug=kegiatan-live")
@@ -36,13 +40,118 @@ test("Only published content reaches the portal, including when list status is m
       return Response.json({ id: DRAFT_ID, status: "DRAFT" });
     throw Error("Unexpected request: " + url);
   });
-  assert.deepEqual((await publishedList(true, 1)).items, [article]);
-  assert.deepEqual((await publishedList(false, 1)).items, []);
+  const liveList = await publishedList(true, 1);
+  assert.deepEqual(liveList.items, [article]);
+  assert.equal(liveList.hasMore, false);
+  assert.equal(liveList.total, 1);
+  const emptyAnnouncements = await publishedList(false, 1);
+  assert.deepEqual(emptyAnnouncements.items, []);
+  assert.equal(emptyAnnouncements.hasMore, false);
+  assert.equal(emptyAnnouncements.outOfRange, false);
   assert.deepEqual(await publishedDetail(true, LIVE_ID), article);
   assert.deepEqual(await publishedDetail(true, "kegiatan-live"), article);
   assert.equal(await publishedDetail(true, "hidden"), null);
   assert.equal(await publishedDetail(false, DRAFT_ID), null);
   assert.equal(await publishedDetail(false, "not-a-uuid"), null);
+});
+
+test("Server-filtered published contract skips detail fetches and reports exact bounds", async (t) => {
+  const pubA = {
+    articles_id: LIVE_ID,
+    slug: "artikel-a",
+    title: "A",
+    content: "A",
+    image_url: null,
+    status: "PUBLISHED",
+    published_date: "2026-05-01",
+  };
+  const pubB = {
+    articles_id: "33333333-3333-4333-8333-333333333333",
+    slug: "artikel-b",
+    title: "B",
+    content: "B",
+    image_url: null,
+    status: "PUBLISHED",
+    published_date: "2026-05-01",
+  };
+  const calls: string[] = [];
+  t.mock.method(globalThis, "fetch", async (url: string) => {
+    calls.push(url);
+    if (url.endsWith("articles?status=PUBLISHED&page=1&limit=2"))
+      return Response.json({
+        data: [pubB, pubA],
+        total: 3,
+        page: 1,
+        pageSize: 2,
+        hasMore: true,
+      });
+    if (url.endsWith("articles?status=PUBLISHED&page=3&limit=2"))
+      return Response.json({
+        data: [],
+        total: 3,
+        page: 3,
+        pageSize: 2,
+        hasMore: false,
+      });
+    throw Error("Unexpected request: " + url);
+  });
+
+  const p1 = await publishedList(true, 1, 2);
+  assert.deepEqual(
+    p1.items.map((x) => ("articles_id" in x ? x.articles_id : x.id)),
+    [LIVE_ID, pubB.articles_id],
+  );
+  assert.equal(p1.hasMore, true);
+  assert.equal(p1.total, 3);
+  assert.equal(p1.outOfRange, false);
+  assert.equal(calls.length, 1);
+
+  const p3 = await publishedList(true, 3, 2);
+  assert.deepEqual(p3.items, []);
+  assert.equal(p3.hasMore, false);
+  assert.equal(p3.outOfRange, true);
+});
+
+test("Legacy mixed draft/published fallback produces full stable pages without duplicates", async (t) => {
+  const sameDate = "2026-06-01";
+  const allAnnouncements = [
+    { id: "00000000-0000-4000-8000-000000000001", title: "D1", content: "", date: sameDate, image_url: null, status: "DRAFT" },
+    { id: "00000000-0000-4000-8000-000000000002", title: "P2", content: "", date: sameDate, image_url: null, status: "PUBLISHED" },
+    { id: "00000000-0000-4000-8000-000000000003", title: "D2", content: "", date: sameDate, image_url: null, status: "DRAFT" },
+    { id: "00000000-0000-4000-8000-000000000004", title: "P1", content: "", date: sameDate, image_url: null, status: "PUBLISHED" },
+    { id: "00000000-0000-4000-8000-000000000005", title: "P3", content: "", date: "2026-05-01", image_url: null, status: "PUBLISHED" },
+    { id: "00000000-0000-4000-8000-000000000006", title: "D3", content: "", date: "2026-05-01", image_url: null, status: "DRAFT" },
+  ];
+  t.mock.method(globalThis, "fetch", async (url: string) => {
+    const match = url.match(/announcement\?status=PUBLISHED&page=(\d+)&limit=2$/);
+    if (!match) throw Error("Unexpected request: " + url);
+    const p = Number(match[1]);
+    const slice = allAnnouncements.slice((p - 1) * 2, p * 2);
+    return Response.json({
+      data: slice,
+      total: allAnnouncements.length,
+      page: p,
+      pageSize: 2,
+      hasMore: p * 2 < allAnnouncements.length,
+    });
+  });
+
+  const p1 = await publishedList(false, 1, 2);
+  const p2 = await publishedList(false, 2, 2);
+  const p3 = await publishedList(false, 3, 2);
+  assert.deepEqual(
+    p1.items.map((x) => x.title),
+    ["P2", "P1"],
+  );
+  assert.equal(p1.hasMore, true);
+  assert.equal(p1.total, 3);
+  assert.deepEqual(
+    p2.items.map((x) => x.title),
+    ["P3"],
+  );
+  assert.equal(p2.hasMore, false);
+  assert.equal(p2.total, 3);
+  assert.equal(p3.outOfRange, true);
 });
 
 test("Detail lookup maps 404 and endpoint-specific legacy 400 to null, preserving 5xx and other 400s", async (t) => {
