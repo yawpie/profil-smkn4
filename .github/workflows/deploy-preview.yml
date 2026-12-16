@@ -22,6 +22,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     environment: preview
+    env:
+      PREVIEW_PORT: '3009'
 
     permissions:
       contents: read
@@ -34,6 +36,7 @@ jobs:
           DOKPLOY_URL: ${{ vars.DOKPLOY_URL }}
           DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
           APPLICATION_ID: ${{ vars.PREVIEW_DOKPLOY_APPLICATION_ID }}
+          PRODUCTION_APPLICATION_ID: ${{ vars.DOKPLOY_APPLICATION_ID }}
           PREVIEW_BASE_URL: ${{ vars.PREVIEW_BASE_URL }}
           API_BASE_URL: ${{ vars.NEXT_PUBLIC_API_BASE_URL }}
         run: |
@@ -51,6 +54,11 @@ jobs:
 
           if [[ -z "$APPLICATION_ID" ]]; then
             echo "::error::Missing PREVIEW_DOKPLOY_APPLICATION_ID"
+            exit 1
+          fi
+
+          if [[ "$APPLICATION_ID" == "$PRODUCTION_APPLICATION_ID" ]]; then
+            echo "::error::Preview and production must use different Dokploy applications"
             exit 1
           fi
 
@@ -104,6 +112,7 @@ jobs:
           build-args: |
             NODE_VERSION=24-alpine@sha256:44fce696f38ba8c987c4db89954051000bbd05ffd8d8659ba15ed4a8602e937f
             APP_REVISION=${{ github.sha }}
+            APP_PORT=${{ env.PREVIEW_PORT }}
             NEXT_PUBLIC_API_BASE_URL=${{ vars.NEXT_PUBLIC_API_BASE_URL }}
             NEXT_PUBLIC_BASE_URL=${{ steps.target.outputs.base_url }}
 
@@ -119,6 +128,43 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24'
+
+      - name: Align Dokploy preview domain with the container port
+        env:
+          DOKPLOY_URL: ${{ vars.DOKPLOY_URL }}
+          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+          APPLICATION_ID: ${{ steps.target.outputs.application_id }}
+          PREVIEW_BASE_URL: ${{ steps.target.outputs.base_url }}
+        run: |
+          set -euo pipefail
+
+          api="${DOKPLOY_URL%/}/api"
+          host="${PREVIEW_BASE_URL#https://}"
+          host="${host%%:*}"
+          domains="$(curl --fail --silent --show-error --max-time 30 \
+            --header "x-api-key: $DOKPLOY_API_KEY" \
+            --get --data-urlencode "applicationId=$APPLICATION_ID" \
+            "$api/domain.byApplicationId")"
+
+          if ! domain="$(jq -ce --arg host "$host" '
+            [ .[] | select(.host == $host and (.path // "/") == "/"
+              and .https == true and .enabled != false) ]
+            | select(length == 1) | .[0]
+            | select(.domainId | type == "string" and length > 0)
+          ' <<< "$domains")"; then
+            echo "::error::Expected one enabled HTTPS root domain for $host on the preview application"
+            exit 1
+          fi
+
+          if jq -e --argjson port "$PREVIEW_PORT" '.port == $port' <<< "$domain" >/dev/null; then
+            exit 0
+          fi
+
+          payload="$(jq -c --argjson port "$PREVIEW_PORT" '{domainId, host, port: $port}' <<< "$domain")"
+          curl --fail --silent --show-error --max-time 30 --output /dev/null \
+            --header "x-api-key: $DOKPLOY_API_KEY" \
+            --header 'Content-Type: application/json' \
+            --data "$payload" "$api/domain.update"
 
       - name: Deploy image digest and verify preview revision
         env:

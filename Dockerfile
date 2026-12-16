@@ -20,7 +20,8 @@ RUN npm run build
 
 FROM base AS runner
 ENV NODE_ENV=production
-ENV PORT=3000
+ARG APP_PORT=3000
+ENV PORT=${APP_PORT}
 ENV HOSTNAME=0.0.0.0
 ARG APP_REVISION=unknown
 ENV APP_REVISION=${APP_REVISION}
@@ -33,5 +34,5 @@ COPY --chown=app:app --from=builder /app/.next/standalone ./
 COPY --chown=app:app --from=builder /app/.next/static ./.next/static
 COPY --chown=app:app --from=builder /app/public ./public
 USER app
-EXPOSE 3000
+EXPOSE ${APP_PORT}
 CMD ["node", "server.js"]
