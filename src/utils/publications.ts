@@ -4,19 +4,24 @@ import type {
   AnnouncementApi,
   AnnouncementsApiEnvelope,
 } from "@/types/Announcement";
-import { apiGet } from "./apiClient";
+import { apiGet, isNotFoundError, UUID_RE } from "./apiClient";
 import { pageNumber } from "./portalList";
 
 export type Publication = ArticleApi | AnnouncementApi;
 export async function publishedDetail(article: boolean, key: string) {
-  const id = encodeURIComponent(key);
-  const useSlug =
-    article && !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(key);
+  const trimmed = key.trim();
+  if (!trimmed) return null;
+  const isUuid = UUID_RE.test(trimmed);
+  if (!article && !isUuid) return null;
+  const id = encodeURIComponent(trimmed);
   const path = article ? "/articles" : "/announcement";
+  const notFoundMessage = article
+    ? "Article not found"
+    : "Announcement not found";
   const item = await apiGet<Publication>(
-    path + (useSlug ? "?slug=" : "?id=") + id,
+    path + (article && !isUuid ? "?slug=" : "?id=") + id,
   ).catch((error) => {
-    if (error.status !== 404) throw error;
+    if (!isNotFoundError(error, notFoundMessage)) throw error;
     return null;
   });
   return item?.status === "PUBLISHED" ? item : null;
@@ -34,7 +39,7 @@ export async function publishedList(article: boolean, page: number) {
         const detail = await apiGet<ArticleApi>(
           "/articles?id=" + encodeURIComponent(item.articles_id),
         ).catch((error) => {
-          if (error.status !== 404) throw error;
+          if (!isNotFoundError(error, "Article not found")) throw error;
           return null;
         });
         return detail?.status === "PUBLISHED" ? detail : null;

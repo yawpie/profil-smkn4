@@ -1,6 +1,6 @@
 import type { GetStaticPropsContext } from "next";
 import type { AchievementApi } from "@/types/Achievement";
-import { apiGet } from "@/utils/apiClient";
+import { apiGet, isNotFoundError, UUID_RE } from "@/utils/apiClient";
 import PortalPage, { Action } from "@/components/portal/PortalPage";
 import Photo from "@/components/portal/Photo";
 import {
@@ -14,11 +14,14 @@ export function getStaticPaths() {
   return { paths: [], fallback: "blocking" };
 }
 export async function getStaticProps({ params }: GetStaticPropsContext) {
-  if (typeof params?.id !== "string") return { notFound: true };
+  if (typeof params?.id !== "string" || !UUID_RE.test(params.id)) {
+    return { notFound: true };
+  }
   const item = await apiGet<AchievementApi>(
     "/achievements?id=" + encodeURIComponent(params.id),
   ).catch((error) => {
-    if (error.status !== 404) throw error;
+    if (!isNotFoundError(error, "Achievement not found")) throw error;
+    return null;
   });
   if (!item?.id) return { notFound: true, revalidate: 60 };
   return { props: { item }, revalidate: 60 };
