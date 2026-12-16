@@ -13,12 +13,13 @@ import MainLayout from "@/components/layout/MainLayout";
 import SEO from "@/components/SEO";
 import KesiswaanSection from "@/components/portal/KesiswaanSection";
 import InstagramSection from "@/components/portal/InstagramSection";
+import Photo from "@/components/portal/Photo";
 import type { DashboardTotalsResponse } from "@/types/DashboardTotals";
 import type { MajorsApiEnvelope } from "@/types/Major";
 import type { SlidesApiEnvelope } from "@/types/Slide";
 import { apiGet } from "@/utils/apiClient";
 
-const FALLBACK_BUILDING_IMG = "/images/portal/gedung-sekolah.png";
+const FALLBACK_BUILDING_IMG = "/images/portal/gedung-sekolah.webp";
 
 type HomePageProps = {
   majors?: PortalMajorItem[];
@@ -282,14 +283,12 @@ export default function HomePage({
 
           <div className="w-full lg:w-[616px] flex flex-col gap-[14px]">
             <div className="h-[205px] sm:h-[320px] lg:h-[398px] w-full overflow-hidden bg-[#d1d9dd]/40">
-              <img
+              <Photo
                 src={buildingImg}
-                onError={(e) => {
-                  e.currentTarget.onerror = null;
-                  e.currentTarget.src = FALLBACK_BUILDING_IMG;
-                }}
+                fallback={FALLBACK_BUILDING_IMG}
                 alt="Dokumentasi SMK Negeri 4 Mataram"
-                className="size-full object-cover"
+                ratio="size-full"
+                sizes="(min-width: 1024px) 616px, 92vw"
               />
             </div>
             <Link

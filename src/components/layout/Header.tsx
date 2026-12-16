@@ -63,10 +63,11 @@ const Header: FC = () => {
       <div className="mx-auto flex h-[74px] lg:h-[94px] max-w-[1440px] items-center justify-between px-[22px] lg:px-[96px]">
         <Link href="/" className="flex items-center gap-[12px] shrink-0">
           <img
-            src="/images/portal/lambang-smkn4.png"
+            src="/images/portal/lambang-smkn4.webp"
             alt="Lambang SMK Negeri 4 Mataram"
             width={54}
             height={54}
+            decoding="async"
             className="size-[40px] lg:size-[54px] object-contain"
           />
           <div className="flex flex-col gap-px whitespace-nowrap">

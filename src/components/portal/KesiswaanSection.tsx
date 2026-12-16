@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { AchievementsApiEnvelope } from "@/types/Achievement";
 import type { ExtracurricularsApiEnvelope } from "@/types/Extracurricular";
 import { apiGet } from "@/utils/apiClient";
+import Photo from "./Photo";
 import {
   FALLBACK_ACHIEVEMENTS,
   FALLBACK_EXTRACURRICULAR,
@@ -18,7 +19,6 @@ const KesiswaanSection: FC = () => {
   );
   const [hasLoadedEmpty, setHasLoadedEmpty] = useState(false);
   const [eskul, setEskul] = useState(FALLBACK_EXTRACURRICULAR);
-  const [eskulImg, setEskulImg] = useState(FALLBACK_EXTRACURRICULAR.image);
 
   useEffect(() => {
     let active = true;
@@ -80,7 +80,6 @@ const KesiswaanSection: FC = () => {
             FALLBACK_EXTRACURRICULAR.description,
           image: nextImg,
         });
-        setEskulImg(nextImg);
       }
     };
 
@@ -145,11 +144,12 @@ const KesiswaanSection: FC = () => {
 
         <div className="w-full lg:w-[566px] flex flex-col gap-[20px]">
           <div className="relative h-[201px] sm:h-[280px] lg:h-[324px] w-full overflow-hidden bg-[#f8f6ef]">
-            <img
-              src={eskulImg}
-              onError={() => setEskulImg(FALLBACK_EXTRACURRICULAR.image)}
+            <Photo
+              src={eskul.image}
+              fallback={FALLBACK_EXTRACURRICULAR.image}
               alt={eskul.name}
-              className="size-full object-cover"
+              ratio="size-full"
+              sizes="(min-width: 1024px) 566px, 92vw"
             />
           </div>
           <div className="flex items-center gap-[12px]">

@@ -12,6 +12,7 @@ import Link from "next/link";
 import MainLayout from "@/components/layout/MainLayout";
 import SEO from "@/components/SEO";
 import PageHeaderBanner from "@/components/portal/PageHeaderBanner";
+import Photo from "@/components/portal/Photo";
 import type { FacilitiesApiEnvelope } from "@/types/Facility";
 import type { MajorsApiEnvelope } from "@/types/Major";
 import { apiGet } from "@/utils/apiClient";
@@ -134,14 +135,13 @@ const JurusanPage: FC<JurusanPageProps> = ({
                   className="group flex flex-col gap-[17px]"
                 >
                   <div className="relative h-[230px] sm:h-[320px] lg:h-[403px] w-full overflow-hidden bg-[#d1d9dd]/40">
-                    <img
+                    <Photo
                       src={major.image}
-                      onError={(e) => {
-                        e.currentTarget.onerror = null;
-                        e.currentTarget.src = major.fallbackImage;
-                      }}
+                      fallback={major.fallbackImage}
                       alt={`Tim pengajar ${major.name}`}
-                      className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                      ratio="size-full transition-transform duration-300 group-hover:scale-[1.02]"
+                      sizes="(min-width: 1024px) 604px, 92vw"
+                      priority={index === 0}
                     />
                   </div>
                   <div className="flex items-center gap-[12px]">
@@ -168,14 +168,13 @@ const JurusanPage: FC<JurusanPageProps> = ({
                   className="flex flex-col gap-[17px]"
                 >
                   <div className="relative h-[230px] sm:h-[320px] lg:h-[403px] w-full overflow-hidden bg-[#d1d9dd]/40">
-                    <img
+                    <Photo
                       src={major.image}
-                      onError={(e) => {
-                        e.currentTarget.onerror = null;
-                        e.currentTarget.src = major.fallbackImage;
-                      }}
+                      fallback={major.fallbackImage}
                       alt={`Tim pengajar ${major.name}`}
-                      className="size-full object-cover"
+                      ratio="size-full"
+                      sizes="(min-width: 1024px) 604px, 92vw"
+                      priority={index === 0}
                     />
                   </div>
                   <div className="flex items-center gap-[12px]">
@@ -195,14 +194,12 @@ const JurusanPage: FC<JurusanPageProps> = ({
 
             <Link href="/fasilitas" className="group flex flex-col gap-[17px]">
               <div className="relative h-[230px] sm:h-[320px] lg:h-[403px] w-full overflow-hidden bg-[#d1d9dd]/40">
-                <img
+                <Photo
                   src={facility.image}
-                  onError={(e) => {
-                    e.currentTarget.onerror = null;
-                    e.currentTarget.src = FALLBACK_FACILITY.image;
-                  }}
+                  fallback={FALLBACK_FACILITY.image}
                   alt={facility.name}
-                  className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                  ratio="size-full transition-transform duration-300 group-hover:scale-[1.02]"
+                  sizes="(min-width: 1024px) 604px, 92vw"
                 />
               </div>
               <div className="flex items-center gap-[12px]">

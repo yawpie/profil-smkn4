@@ -8,6 +8,7 @@ import {
   type InstagramPostItem,
 } from "@/utils/instagramFeed";
 import { formatPortalDate } from "./portalData";
+import Photo from "./Photo";
 
 function formatInstagramMeta(
   post: InstagramPostItem,
@@ -114,15 +115,12 @@ const InstagramSection: FC = () => {
             className="group lg:col-span-6 flex flex-col gap-[16px]"
           >
             <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#d1d9dd]/40">
-              <img
+              <Photo
                 src={lead.imageUrl}
+                fallback={FALLBACK_INSTAGRAM_POSTS[0].imageUrl}
                 alt={lead.title}
-                loading="lazy"
-                onError={(e) => {
-                  e.currentTarget.onerror = null;
-                  e.currentTarget.src = FALLBACK_INSTAGRAM_POSTS[0].imageUrl;
-                }}
-                className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                ratio="size-full transition-transform duration-300 group-hover:scale-[1.02]"
+                sizes="(min-width: 1024px) 600px, 92vw"
               />
               <span className="absolute left-[14px] top-[14px] bg-[#092641] px-[10px] py-[4px] font-dm-sans text-[11px] font-bold leading-[15px] tracking-[1.4px] uppercase text-[#ffcf63]">
                 {lead.format}
@@ -180,18 +178,16 @@ const InstagramSection: FC = () => {
                   className="group flex items-start gap-[16px] sm:gap-[20px] py-[18px] first:lg:pt-0 border-b border-[#d1d9dd] transition-colors hover:bg-[#092641]/[0.03]"
                 >
                   <div className="relative size-[92px] sm:size-[112px] lg:size-[120px] shrink-0 overflow-hidden bg-[#d1d9dd]/40">
-                    <img
+                    <Photo
                       src={post.imageUrl}
+                      fallback={
+                        FALLBACK_INSTAGRAM_POSTS[
+                          (idx + 1) % FALLBACK_INSTAGRAM_POSTS.length
+                        ].imageUrl
+                      }
                       alt={post.title}
-                      loading="lazy"
-                      onError={(e) => {
-                        e.currentTarget.onerror = null;
-                        e.currentTarget.src =
-                          FALLBACK_INSTAGRAM_POSTS[
-                            (idx + 1) % FALLBACK_INSTAGRAM_POSTS.length
-                          ].imageUrl;
-                      }}
-                      className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                      ratio="size-full transition-transform duration-300 group-hover:scale-[1.03]"
+                      sizes="120px"
                     />
                   </div>
 
