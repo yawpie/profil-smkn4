@@ -29,3 +29,38 @@ export function publicationPath(
     encodeURIComponent((article && item.slug) || item.id)
   );
 }
+
+export const SCHOOL = {
+  "@type": "School",
+  "@id": SITE_ORIGIN + "/#school",
+  name: "SMK Negeri 4 Mataram",
+  url: SITE_ORIGIN + "/",
+  logo: SITE_ORIGIN + "/images/logo_sekolah.png",
+  email: "humassmekamtr@gmail.com",
+  address: {
+    "@type": "PostalAddress",
+    streetAddress: "Jl. Pendidikan No. 45, Dasan Agung Baru, Selaparang",
+    addressLocality: "Kota Mataram",
+    addressRegion: "Nusa Tenggara Barat",
+    postalCode: "83114",
+    addressCountry: "ID",
+  },
+  sameAs: [
+    "https://www.instagram.com/smkn4mtr",
+    "https://www.facebook.com/smkn4mtrm",
+    "https://www.youtube.com/@media.smkn4mtr",
+  ],
+};
+
+export type Crumb = { name: string; path: string };
+
+export const breadcrumbLd = (crumbs: Crumb[]) => ({
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: crumbs.map((c, i) => ({
+    "@type": "ListItem",
+    position: i + 1,
+    name: c.name,
+    item: canonicalUrl(c.path),
+  })),
+});

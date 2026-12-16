@@ -32,6 +32,7 @@ export default function Detail({ item }: { item: AchievementApi }) {
     <PortalPage
       title={title}
       category="Kesiswaan"
+      parent={{ name: "Prestasi siswa", path: "/prestasi" }}
       description={stripHtml(item.content).slice(0, 160) || title}
       image={photoUrl(item.image_url) || undefined}
     >

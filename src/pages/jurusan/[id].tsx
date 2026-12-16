@@ -54,6 +54,7 @@ export default function Major({
     <PortalPage
       title={name}
       category="Jurusan"
+      parent={{ name: "Jurusan", path: "/jurusan" }}
       description={text || undefined}
       image={photoUrl(major.image_url) || undefined}
     >

@@ -27,6 +27,7 @@ export default function Detail({ item }: { item: ExtracurricularApi }) {
     <PortalPage
       title={item.name}
       category="Kesiswaan"
+      parent={{ name: "Ekstrakurikuler", path: "/ekstrakurikuler" }}
       description={stripHtml(item.description).slice(0, 160)}
       image={photoUrl(item.image_url) || undefined}
     >

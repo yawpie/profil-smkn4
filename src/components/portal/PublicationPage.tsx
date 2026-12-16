@@ -43,6 +43,12 @@ export default function PublicationPage({
             : "Pengumuman resmi SMK Negeri 4 Mataram untuk siswa, orang tua, dan masyarakat."
       }
       type={detail && article ? "article" : "website"}
+      parent={detail ? { name: section, path } : undefined}
+      article={
+        detail && article && first && "articles_id" in first
+          ? { published: first.published_date, author: first.admin?.username }
+          : undefined
+      }
       image={detail ? photoUrl(first?.image_url) || undefined : undefined}
       canonicalPath={canonicalPath}
     >
