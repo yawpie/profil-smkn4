@@ -9,6 +9,11 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@fontsource-variable/source-serif-4": "^5.3.2",
+    "@fontsource/dm-sans": "^5.3.1",
+    "@fontsource/dm-serif-text": "^5.3.1",
+    "@fontsource/merriweather-sans": "^5.3.1",
+    "@fontsource/newsreader": "^5.3.1",
     "@fortawesome/fontawesome-svg-core": "^7.0.0",
     "@fortawesome/free-brands-svg-icons": "^7.0.0",
     "@fortawesome/free-solid-svg-icons": "^7.0.0",

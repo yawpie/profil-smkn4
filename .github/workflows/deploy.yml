@@ -1,0 +1,124 @@
+name: Frontend image and deployment
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      deploy_target:
+        description: Deployment target for this run
+        required: true
+        type: choice
+        options: [repository, none, dokploy]
+        default: repository
+
+permissions:
+  contents: read
+
+# Serialize releases so an older run cannot overwrite a newer deployment.
+concurrency:
+  group: frontend-release
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    name: Frontend checks
+    uses: ./.github/workflows/ci.yml
+
+  validate-deploy-target:
+    name: Validate deployment target
+    needs: ci
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    outputs:
+      target: ${{ steps.target.outputs.target }}
+    steps:
+      - name: Check selected target
+        id: target
+        env:
+          DISPATCH_TARGET: ${{ inputs.deploy_target }}
+          REPOSITORY_TARGET: ${{ vars.DEPLOY_TARGET }}
+        run: |
+          target="${DISPATCH_TARGET:-repository}"
+          if [ "$target" = repository ]; then target="${REPOSITORY_TARGET:-none}"; fi
+          case "$target" in
+            none|dokploy) ;;
+            *) echo "Unsupported DEPLOY_TARGET: $target" >&2; exit 1 ;;
+          esac
+          echo "Selected deployment target: $target" >> "$GITHUB_STEP_SUMMARY"
+          echo "target=$target" >> "$GITHUB_OUTPUT"
+
+  image:
+    name: Build and publish image
+    needs: [ci, validate-deploy-target]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.image.outputs.name }}@${{ steps.build.outputs.digest }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Image name
+        id: image
+        env:
+          REPOSITORY: ${{ github.repository }}
+          REGISTRY: ${{ vars.CONTAINER_REGISTRY || 'ghcr.io' }}
+          IMAGE_REPOSITORY: ${{ vars.CONTAINER_IMAGE }}
+        run: |
+          registry="${REGISTRY%/}"
+          image_repository="${IMAGE_REPOSITORY:-${registry}/${REPOSITORY,,}}"
+          echo "name=$image_repository" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
+        with:
+          registry: ${{ vars.CONTAINER_REGISTRY || 'ghcr.io' }}
+          username: ${{ secrets.REGISTRY_USERNAME || github.actor }}
+          password: ${{ secrets.REGISTRY_PASSWORD || secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        id: build
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          build-args: |
+            NODE_VERSION=24-alpine@sha256:44fce696f38ba8c987c4db89954051000bbd05ffd8d8659ba15ed4a8602e937f
+            APP_REVISION=${{ github.sha }}
+            NEXT_PUBLIC_API_BASE_URL=${{ vars.NEXT_PUBLIC_API_BASE_URL }}
+            NEXT_PUBLIC_BASE_URL=${{ vars.NEXT_PUBLIC_BASE_URL }}
+          tags: ${{ steps.image.outputs.name }}:sha-${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+      - name: Published image
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}@${{ steps.build.outputs.digest }}
+        run: echo "Image published - $IMAGE" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy-dokploy:
+    name: Deploy and verify frontend
+    needs: [image, validate-deploy-target]
+    if: ${{ needs.validate-deploy-target.outputs.target == 'dokploy' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: production
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - name: Set image digest, deploy, and verify readiness
+        env:
+          DOKPLOY_URL: ${{ vars.DOKPLOY_URL }}
+          DOKPLOY_APPLICATION_ID: ${{ vars.DOKPLOY_APPLICATION_ID }}
+          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+          IMAGE: ${{ needs.image.outputs.image }}
+          FRONTEND_HEALTH_URL: ${{ vars.FRONTEND_HEALTH_URL }}
+        run: node scripts/deploy-dokploy.cjs
