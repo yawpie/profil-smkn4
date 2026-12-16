@@ -1,98 +1,114 @@
-import React, { FC } from 'react'; // Import FC for Functional Component typing
-import Link from 'next/link';
-import { FaPhone, FaEnvelope, FaFacebookF, FaInstagram, FaTiktok, FaWhatsapp, FaYoutube } from 'react-icons/fa';
+import React, { FC } from "react";
+import Link from "next/link";
 
 const Footer: FC = () => {
-  const currentYear: number = new Date().getFullYear(); // Get current year dynamically
-
   return (
-    <footer className="bg-gradient-to-br from-blue-900 to-indigo-950 text-white pt-16 pb-8 border-t border-blue-800 shadow-inner-top">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-12">
-          {/* Column 1: Logo and Description */}
-          <div className="flex flex-col items-center md:items-start text-center md:text-left">
-            <Link href="/" className="flex items-center mb-4 group">
-              {/* If you have a school logo image, uncomment and use this */}
-              {/* <Image src="/images/smkn4_logo.png" alt="SMKN 4 Mataram Logo" width={50} height={50} className="mr-3 filter grayscale hover:grayscale-0 transition-all duration-300" /> */}
-              <span className="text-3xl font-extrabold tracking-tight text-white group-hover:text-blue-300 transition-colors duration-300">
-                SMKN 4 MATARAM
-              </span>
-            </Link>
-            <p className="text-sm leading-relaxed text-blue-200 max-w-xs">
-              Mewujudkan generasi berprestasi, inovatif, dan berakhlak mulia melalui pendidikan vokasi unggulan.
-            </p>
-          </div>
-
-          {/* Column 2: Kontak Info */}
-          <div>
-            <h3 className="text-xl font-bold mb-5 text-blue-100 border-b border-blue-700 pb-2">Kontak Kami</h3>
-            <ul className="text-sm space-y-3 text-blue-200">
-              <li className="flex items-start gap-3">
-                <span className="text-blue-300 mt-1"><FaEnvelope size={16} /></span>
-                <span>humassmekamtr@gmail.com</span>
-              </li>
-              {/* <li className="flex items-start gap-3">
-                <span className="text-blue-300 mt-1"><FaPhone size={16} /></span>
-                <span>+62 853-3746-4898</span>
-              </li>
-              <li className="flex items-start gap-3">
-                <span className="text-blue-300 mt-1"><FaWhatsapp size={16} /></span>
-                <span>+62 853-3746-4898</span> 
-              </li> */}
-              <li className="flex items-start gap-3">
-                <span className="text-blue-300 mt-1">
-                  {/* Inline SVG for location icon - ensure it's valid JSX */}
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.828 0L6.343 16.657a4.001 4.001 0 115.656-5.656l.828.829.828-.829a4.001 4.001 0 115.656 5.656z" />
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M20.325 5.568L18.43 3.673a1.998 1.998 0 00-2.828 0l-.707.707-.707-.707a1.998 1.998 0 00-2.828 0L9.04 5.568m5.656 5.656L12 14.12l-2.828-2.828m5.656 5.656L12 19.776l-2.828-2.828m0 0a4.001 4.001 0 115.656-5.656l.828.829.828-.829a4.001 4.001 0 115.656 5.656z" />
-                  </svg>
+    <footer className="bg-[#092641] text-white w-full">
+      <div className="mx-auto max-w-[1440px] px-[22px] py-[39px] lg:px-[96px] lg:py-[64px] flex flex-col gap-[32px] lg:gap-[44px]">
+        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-[32px]">
+          <div className="w-full lg:w-[425px] flex flex-col gap-[18px]">
+            <Link href="/" className="flex items-center gap-[12px] w-fit">
+              <img
+                src="/images/portal/lambang-smkn4.png"
+                alt="Lambang SMK Negeri 4 Mataram"
+                width={54}
+                height={54}
+                className="size-[40px] lg:size-[54px] object-contain"
+              />
+              <div className="flex flex-col gap-px whitespace-nowrap">
+                <span className="font-newsreader font-medium text-[21px] leading-[23px] lg:text-[26px] lg:leading-[27px] tracking-[-0.5px] text-white">
+                  SMK Negeri 4
                 </span>
-                <span>Jl. Pendidikan No.45, Dasan Agung Baru, Kec. Selaparang, Kota Mataram, Nusa Tenggara Bar. 83114</span>
-              </li>
-            </ul>
+                <span className="font-dm-sans font-bold text-[10px] leading-[12px] tracking-[3px] lg:text-[12px] lg:leading-[15px] lg:tracking-[4px] text-[#ffcf63]">
+                  MATARAM
+                </span>
+              </div>
+            </Link>
+            <p className="font-dm-sans font-normal text-[15px] leading-[24px] text-[#b5ccd8] max-w-[346px] lg:max-w-[340px]">
+              Jl. Pendidikan No. 45, Dasan Agung Baru, Selaparang, Kota Mataram, NTB 83114
+            </p>
+            <a
+              href="mailto:humassmekamtr@gmail.com"
+              className="font-dm-sans font-medium text-[15px] leading-[20px] text-white hover:text-[#ffcf63] transition-colors w-fit"
+            >
+              humassmekamtr@gmail.com
+            </a>
           </div>
 
-          {/* Column 3: Navigasi Cepat - Profile */}
-          <div>
-            <h3 className="text-xl font-bold mb-5 text-blue-100 border-b border-blue-700 pb-2">Navigasi Cepat</h3>
-            <ul className="text-sm space-y-3">
-              <li><Link href="/kontak" className="text-blue-200 hover:text-blue-50 transition-colors duration-300">Tentang Kami</Link></li>
-              <li><Link href="/jurusan" className="text-blue-200 hover:text-blue-50 transition-colors duration-300">Pilihan Jurusan</Link></li>
-              <li><Link href="/fasilitas" className="text-blue-200 hover:text-blue-50 transition-colors duration-300">Fasilitas</Link></li>
-              <li><Link href="/daftar-guru" className="text-blue-200 hover:text-blue-50 transition-colors duration-300">Daftar Guru</Link></li>
-              <li><Link href="/ekstrakurikuler" className="text-blue-200 hover:text-blue-50 transition-colors duration-300">Ekstrakurikuler</Link></li>
-            </ul>
-          </div>
+          <div className="flex items-start gap-[18px] lg:gap-[55px] lg:w-[580px]">
+            <div className="w-[164px] lg:w-[154px] flex flex-col gap-[13px]">
+              <h2 className="font-dm-sans font-bold text-[17px] leading-[22px] text-[#ffcf63]">
+                Sekolah
+              </h2>
+              <Link href="/visi-misi" className="font-dm-sans font-normal text-[15px] leading-[20px] text-white hover:text-[#ffcf63] transition-colors">
+                Profil
+              </Link>
+              <Link href="/daftar-guru" className="font-dm-sans font-normal text-[15px] leading-[20px] text-white hover:text-[#ffcf63] transition-colors">
+                Guru dan staf
+              </Link>
+              <Link href="/fasilitas" className="font-dm-sans font-normal text-[15px] leading-[20px] text-white hover:text-[#ffcf63] transition-colors">
+                Fasilitas
+              </Link>
+              <Link href="/jurusan" className="font-dm-sans font-normal text-[15px] leading-[20px] text-white hover:text-[#ffcf63] transition-colors">
+                Jurusan
+              </Link>
+            </div>
 
-          {/* Column 4: Social Media & Login */}
-          <div>
-            <h3 className="text-xl font-bold mb-5 text-blue-100 border-b border-blue-700 pb-2">Ikuti Kami</h3>
-            <div className="flex space-x-5 mb-6">
-              <a href="https://www.facebook.com/smkn4mtrm" target="_blank" rel="noopener noreferrer" className="text-blue-200 hover:text-white transition-colors duration-300 transform hover:scale-110">
-                <FaFacebookF size={24} />
+            <div className="w-[164px] lg:w-[154px] flex flex-col gap-[13px]">
+              <h2 className="font-dm-sans font-bold text-[17px] leading-[22px] text-[#ffcf63]">
+                Informasi
+              </h2>
+              <Link href="/prestasi" className="font-dm-sans font-normal text-[15px] leading-[20px] text-white hover:text-[#ffcf63] transition-colors">
+                Prestasi
+              </Link>
+              <Link href="/pengumuman" className="font-dm-sans font-normal text-[15px] leading-[20px] text-white hover:text-[#ffcf63] transition-colors">
+                Pengumuman
+              </Link>
+              <Link href="/artikel" className="font-dm-sans font-normal text-[15px] leading-[20px] text-white hover:text-[#ffcf63] transition-colors">
+                Artikel
+              </Link>
+              <Link href="/ekstrakurikuler" className="font-dm-sans font-normal text-[15px] leading-[20px] text-white hover:text-[#ffcf63] transition-colors">
+                Ekstrakurikuler
+              </Link>
+            </div>
+
+            <div className="hidden lg:flex w-[154px] flex-col gap-[13px]">
+              <h2 className="font-dm-sans font-bold text-[17px] leading-[22px] text-[#ffcf63]">
+                Media sosial
+              </h2>
+              <a
+                href="https://www.instagram.com/smkn4mtr"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-dm-sans font-normal text-[15px] leading-[20px] text-white hover:text-[#ffcf63] transition-colors"
+              >
+                Instagram
               </a>
-              <a href="https://www.instagram.com/smkn4mtr" target="_blank" rel="noopener noreferrer" className="text-blue-200 hover:text-white transition-colors duration-300 transform hover:scale-110">
-                <FaInstagram size={24} />
+              <a
+                href="https://www.facebook.com/smkn4mtrm"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-dm-sans font-normal text-[15px] leading-[20px] text-white hover:text-[#ffcf63] transition-colors"
+              >
+                Facebook
               </a>
-              <a href="https://www.youtube.com/@media.smkn4mtr" target="_blank" rel="noopener noreferrer" className="text-blue-200 hover:text-white transition-colors duration-300 transform hover:scale-110">
-                <FaYoutube size={24} />
+              <a
+                href="https://www.youtube.com/@media.smkn4mtr"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-dm-sans font-normal text-[15px] leading-[20px] text-white hover:text-[#ffcf63] transition-colors"
+              >
+                YouTube
               </a>
             </div>
-            {/* <Link href="/register/login" className="inline-block px-6 py-2 bg-blue-600 text-white font-semibold rounded-full shadow-lg hover:bg-blue-700 transition-all duration-300 transform hover:scale-105">
-              Login
-            </Link> */}
           </div>
         </div>
-      </div>
 
-      {/* Bottom Bar: Copyright */}
-      {/* <div className="border-t border-blue-800 pt-6 mt-8">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center text-sm text-blue-300">
-          <div className="mb-3 sm:mb-0 text-center sm:text-left">
-            &copy; {currentYear} SMKN 4 Mataram. All rights reserved.
-          </div>
-        </div>
-      </div> */}
+        <div className="h-px w-full bg-[#35526d]" />
+        <p className="font-dm-sans font-normal text-[13px] leading-[17px] text-[#b5ccd8]">
+          © 2026 SMK Negeri 4 Mataram
+        </p>
+      </div>
     </footer>
   );
 };
