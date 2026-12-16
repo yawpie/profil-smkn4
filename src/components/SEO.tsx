@@ -1,4 +1,5 @@
 import Head from 'next/head';
+import { IS_PREVIEW } from '@/utils/site';
 
 interface SEOProps {
   title?: string;
@@ -35,7 +36,7 @@ const SEO: React.FC<SEOProps> = ({
       <meta property="twitter:image" content={image} key="twimage" />
 
       <meta name="viewport" content="width=device-width, initial-scale=1" />
-      <meta name="robots" content="index, follow" />
+      <meta name="robots" content={IS_PREVIEW ? "noindex, follow" : "index, follow"} key="robots" />
     </Head>
   );
 };

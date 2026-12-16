@@ -3,6 +3,11 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   output: "standalone",
   reactStrictMode: true,
+  async headers() {
+    // Preview builds only (NEXT_PUBLIC_SITE_ENV=preview); robots.txt stays open so crawlers can read this.
+    if (process.env.NEXT_PUBLIC_SITE_ENV !== "preview") return [];
+    return [{ source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex" }] }];
+  },
   images: {
     remotePatterns: [
       ...[
