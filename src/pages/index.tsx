@@ -109,96 +109,89 @@ export default function HomePage({
       />
 
       {/* Sorotan / Hero */}
-      <section className="relative w-full bg-[#061e35] overflow-hidden">
-        <div className="lg:hidden relative min-h-[604px] bg-[#092641] flex flex-col justify-end px-[22px] py-[30px]">
-          <div className="absolute inset-x-0 top-0 h-[342px]">
-            <img
-              src="/images/portal/hero-kuliner.png"
-              alt="Praktik kuliner SMK Negeri 4 Mataram"
-              className="size-full object-cover object-[88%_center]"
-            />
+      <section className="relative w-full overflow-hidden bg-[#092641] lg:bg-[#061e35]">
+        <div className="relative flex min-h-[604px] flex-col justify-end px-[22px] py-[30px] lg:block lg:h-[614px] lg:min-h-0 lg:p-0">
+          <div className="absolute inset-x-0 top-0 h-[342px] lg:inset-0 lg:h-full">
+            <picture>
+              <source
+                type="image/avif"
+                media="(max-width: 480px)"
+                srcSet="/images/portal/hero-kuliner-mobile-480.avif 480w, /images/portal/hero-kuliner-mobile-768.avif 768w"
+                sizes="100vw"
+                width={768}
+                height={590}
+              />
+              <source
+                type="image/webp"
+                media="(max-width: 480px)"
+                srcSet="/images/portal/hero-kuliner-mobile-480.webp 480w, /images/portal/hero-kuliner-mobile-768.webp 768w"
+                sizes="100vw"
+                width={768}
+                height={590}
+              />
+              <source
+                type="image/avif"
+                srcSet="/images/portal/hero-kuliner-960.avif 960w, /images/portal/hero-kuliner-1440.avif 1440w, /images/portal/hero-kuliner-1792.avif 1792w"
+                sizes="100vw"
+                width={1792}
+                height={768}
+              />
+              <source
+                type="image/webp"
+                srcSet="/images/portal/hero-kuliner-960.webp 960w, /images/portal/hero-kuliner-1440.webp 1440w, /images/portal/hero-kuliner-1792.webp 1792w"
+                sizes="100vw"
+                width={1792}
+                height={768}
+              />
+              <img
+                src="/images/portal/hero-kuliner-1440.webp"
+                alt="Praktik kuliner SMK Negeri 4 Mataram"
+                width={1792}
+                height={768}
+                fetchPriority="high"
+                className="size-full object-cover max-[480px]:object-center object-[88%_center] lg:object-center"
+              />
+            </picture>
           </div>
           <div
             aria-hidden="true"
-            className="absolute inset-x-0 top-0 h-[355px]"
+            className="absolute inset-x-0 top-0 h-[355px] lg:hidden"
             style={{
               backgroundImage:
                 "linear-gradient(180deg, rgba(9, 38, 65, 0) 0%, rgba(9, 38, 65, 0) 50%, rgba(9, 38, 65, 0.85) 85%, rgb(9, 38, 65) 96%, rgb(9, 38, 65) 100%)",
             }}
           />
-          <div className="relative z-10 pt-[275px] flex flex-col gap-[19px] max-w-[346px]">
-            <div className="flex items-center gap-[12px]">
-              <span className="h-[2px] w-[30px] shrink-0 bg-[#ffcf63]" />
-              <p className="font-dm-sans font-bold text-[12px] leading-[18px] tracking-[1.6px] text-[#ffcf63]">
-                SMK NEGERI 4 MATARAM
-              </p>
-            </div>
-            <h1 className="font-newsreader tracking-[-1.3px]">
-              <span className="block font-medium text-[43px] leading-[47px] text-white">
-                Dari ruang praktik
-              </span>
-              <span className="block italic font-normal text-[45px] leading-[49px] tracking-[-1.5px] text-[#ffcf63]">
-                ke dunia kerja.
-              </span>
-            </h1>
-            <p className="font-dm-sans font-normal text-[16px] leading-[24px] text-white">
-              Temukan bidang yang kamu minati dan asah keterampilan bersama guru
-              SMKN 4 Mataram.
-            </p>
-            <Link
-              href="/jurusan"
-              className="bg-[#ffcf63] hover:bg-[#f3c04d] transition-colors text-[#092641] h-[50px] px-[20px] inline-flex items-center gap-[24px] w-fit"
-            >
-              <span className="font-dm-sans font-bold text-[16px] leading-[21px]">
-                Jelajahi jurusan
-              </span>
-              <span
-                aria-hidden="true"
-                className="font-sans text-[21px] leading-[28px]"
-              >
-                ↗
-              </span>
-            </Link>
-          </div>
-        </div>
-
-        <div className="hidden lg:block relative h-[614px] w-full">
-          <img
-            src="/images/portal/hero-kuliner.png"
-            alt="Praktik kuliner SMK Negeri 4 Mataram"
-            className="absolute inset-0 size-full object-cover object-center"
-          />
           <div
             aria-hidden="true"
-            className="absolute inset-0"
+            className="hidden lg:block absolute inset-0"
             style={{
               backgroundImage:
                 "linear-gradient(90deg, rgba(6, 30, 53, 0.98) 0%, rgba(6, 30, 53, 0.88) 28%, rgba(6, 30, 53, 0.57) 50%, rgba(6, 30, 53, 0.04) 69%, rgba(6, 30, 53, 0) 100%)",
             }}
           />
-          <div className="relative z-10 mx-auto flex h-full max-w-[1440px] items-center px-[96px]">
-            <div className="flex w-[685px] flex-col items-start gap-[28px]">
+          <div className="relative z-10 lg:mx-auto lg:flex lg:h-full lg:max-w-[1440px] lg:items-center lg:px-[96px]">
+            <div className="flex max-w-[346px] flex-col gap-[19px] pt-[275px] lg:w-[685px] lg:max-w-none lg:items-start lg:gap-[28px] lg:pt-0">
               <div className="flex items-center gap-[12px]">
                 <span className="h-[2px] w-[30px] shrink-0 bg-[#ffcf63]" />
                 <p className="font-dm-sans font-bold text-[12px] leading-[18px] tracking-[1.6px] text-[#ffcf63]">
                   SMK NEGERI 4 MATARAM
                 </p>
               </div>
-              <h1 className="font-newsreader">
-                <span className="block font-medium text-[83px] leading-[85px] tracking-[-2.5px] text-white">
-                  Dari ruang praktik
+              <h1 className="font-newsreader tracking-[-1.3px] lg:tracking-normal">
+                <span className="block font-medium text-[43px] leading-[47px] lg:text-[83px] lg:leading-[85px] lg:tracking-[-2.5px] text-white">
+                  Dari ruang praktik{" "}
                 </span>
-                <span className="block italic font-normal text-[85px] leading-[88px] tracking-[-1.5px] text-[#ffcf63]">
+                <span className="block italic font-normal text-[45px] leading-[49px] lg:text-[85px] lg:leading-[88px] tracking-[-1.5px] text-[#ffcf63]">
                   ke dunia kerja.
                 </span>
               </h1>
-              <p className="w-[510px] font-dm-sans font-normal text-[20px] leading-[31px] text-white">
+              <p className="font-dm-sans font-normal text-[16px] leading-[24px] lg:w-[510px] lg:text-[20px] lg:leading-[31px] text-white">
                 Temukan bidang yang kamu minati dan asah keterampilan bersama
                 guru SMKN 4 Mataram.
               </p>
               <Link
                 href="/jurusan"
-                className="bg-[#ffcf63] hover:bg-[#f3c04d] transition-colors text-[#092641] h-[50px] px-[20px] inline-flex items-center gap-[24px]"
+                className="bg-[#ffcf63] hover:bg-[#f3c04d] transition-colors text-[#092641] h-[50px] px-[20px] inline-flex items-center gap-[24px] w-fit"
               >
                 <span className="font-dm-sans font-bold text-[16px] leading-[21px]">
                   Jelajahi jurusan
