@@ -2,19 +2,17 @@ import {
   majorName,
   orderedMajors,
   photoUrl,
-} from "@/components/portal/portalData";
-import React, { useEffect, useState } from "react";
-import Link from "next/link";
-import MainLayout from "@/components/layout/MainLayout";
-import SEO from "@/components/SEO";
-import KesiswaanSection from "@/components/portal/KesiswaanSection";
-import InstagramSection from "@/components/portal/InstagramSection";
-import {
   FALLBACK_MAJORS,
   FALLBACK_STATS,
   type PortalMajorItem,
   type PortalStats,
 } from "@/components/portal/portalData";
+import React from "react";
+import Link from "next/link";
+import MainLayout from "@/components/layout/MainLayout";
+import SEO from "@/components/SEO";
+import KesiswaanSection from "@/components/portal/KesiswaanSection";
+import InstagramSection from "@/components/portal/InstagramSection";
 import type { DashboardTotalsResponse } from "@/types/DashboardTotals";
 import type { MajorsApiEnvelope } from "@/types/Major";
 import type { SlidesApiEnvelope } from "@/types/Slide";
@@ -22,68 +20,79 @@ import { apiGet } from "@/utils/apiClient";
 
 const FALLBACK_BUILDING_IMG = "/images/portal/gedung-sekolah.png";
 
-export default function HomePage() {
-  const [majors, setMajors] = useState<PortalMajorItem[]>(FALLBACK_MAJORS);
-  const [stats, setStats] = useState<PortalStats>(FALLBACK_STATS);
-  const [buildingImg, setBuildingImg] = useState<string>(FALLBACK_BUILDING_IMG);
+type HomePageProps = {
+  majors?: PortalMajorItem[];
+  stats?: PortalStats;
+  buildingImg?: string;
+};
 
-  useEffect(() => {
-    let active = true;
+export async function getServerSideProps() {
+  const [slidesRes, majorsRes, statsRes] = await Promise.allSettled([
+    apiGet<SlidesApiEnvelope>("/slides"),
+    apiGet<MajorsApiEnvelope>("/majors?page=1&limit=20"),
+    apiGet<DashboardTotalsResponse>("/stats"),
+  ]);
 
-    const load = async () => {
-      const [slidesRes, majorsRes, statsRes] = await Promise.allSettled([
-        apiGet<SlidesApiEnvelope>("/slides"),
-        apiGet<MajorsApiEnvelope>("/majors?page=1&limit=10"),
-        apiGet<DashboardTotalsResponse>("/stats"),
-      ]);
+  let buildingImg = FALLBACK_BUILDING_IMG;
+  if (
+    slidesRes.status === "fulfilled" &&
+    Array.isArray(slidesRes.value?.data)
+  ) {
+    const activeSlide = slidesRes.value.data
+      .filter((s) => s.isActive && Boolean(s.image_url))
+      .sort((a, b) => a.order - b.order)[0];
+    if (activeSlide?.image_url) {
+      buildingImg = photoUrl(activeSlide.image_url) || FALLBACK_BUILDING_IMG;
+    }
+  }
 
-      if (!active) return;
+  let majors: PortalMajorItem[] = FALLBACK_MAJORS;
+  if (
+    majorsRes.status === "fulfilled" &&
+    Array.isArray(majorsRes.value?.data) &&
+    majorsRes.value.data.length > 0
+  ) {
+    majors = orderedMajors(majorsRes.value.data)
+      .slice(0, 5)
+      .map((m, i) => {
+        const id = typeof m.id === "string" && m.id.trim() ? m.id.trim() : "";
+        return {
+          ...(id ? { id } : {}),
+          name: majorName(m.name),
+          image:
+            photoUrl(m.image_url) ||
+            FALLBACK_MAJORS[i % FALLBACK_MAJORS.length].image,
+        };
+      });
+  }
 
-      if (
-        slidesRes.status === "fulfilled" &&
-        Array.isArray(slidesRes.value.data)
-      ) {
-        const activeSlide = slidesRes.value.data
-          .filter((s) => s.isActive && Boolean(s.image_url))
-          .sort((a, b) => a.order - b.order)[0];
-        if (activeSlide?.image_url) {
-          setBuildingImg(photoUrl(activeSlide.image_url));
-        }
-      }
-
-      if (
-        majorsRes.status === "fulfilled" &&
-        Array.isArray(majorsRes.value.data) &&
-        majorsRes.value.data.length > 0
-      ) {
-        setMajors(
-          orderedMajors(majorsRes.value.data)
-            .slice(0, 5)
-            .map((m) => ({
-              id: m.id,
-              name: majorName(m.name),
-              image: m.image_url || "",
-            })),
-        );
-      }
-
-      if (statsRes.status === "fulfilled" && statsRes.value.data) {
-        const d = statsRes.value.data;
-        setStats({
-          majors: d.majors ?? FALLBACK_STATS.majors,
-          teachers: d.teachers ?? FALLBACK_STATS.teachers,
-          extracurriculars:
-            d.extracurriculars ?? FALLBACK_STATS.extracurriculars,
-          achievements: d.achievements ?? FALLBACK_STATS.achievements,
-        });
-      }
+  let stats: PortalStats = FALLBACK_STATS;
+  if (statsRes.status === "fulfilled" && statsRes.value?.data) {
+    const d = statsRes.value.data;
+    stats = {
+      majors: d.majors ?? FALLBACK_STATS.majors,
+      teachers: d.teachers ?? FALLBACK_STATS.teachers,
+      extracurriculars: d.extracurriculars ?? FALLBACK_STATS.extracurriculars,
+      achievements: d.achievements ?? FALLBACK_STATS.achievements,
     };
+  }
 
-    load();
-    return () => {
-      active = false;
-    };
-  }, []);
+  return {
+    props: {
+      majors,
+      stats,
+      buildingImg,
+    },
+  };
+}
+
+export default function HomePage({
+  majors = FALLBACK_MAJORS,
+  stats = FALLBACK_STATS,
+  buildingImg = FALLBACK_BUILDING_IMG,
+}: HomePageProps) {
+  const visibleMajors = majors.slice(0, 5);
+  const hasMajorDetails = visibleMajors.some((m) => Boolean(m.id));
 
   const statItems = [
     { value: stats.majors, label: "Jurusan" },
@@ -220,36 +229,72 @@ export default function HomePage() {
               Program keahlian
             </h2>
             <div className="border-t border-[#d1d9dd]">
-              {majors.slice(0, 5).map((major, index) => (
-                <Link
-                  key={major.id || major.name}
-                  href={major.id ? `/jurusan/${major.id}` : "/jurusan"}
-                  className="group flex h-[58px] lg:h-[67px] items-center justify-between border-b border-[#d1d9dd] transition-colors hover:bg-[#092641]/[0.03]"
-                >
-                  <div className="flex items-center gap-[15px] lg:gap-[24px]">
-                    <span className="font-dm-sans font-medium text-[13px] leading-[17px] text-[#526679]">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-                    <span className="font-newsreader font-medium text-[23px] leading-[29px] lg:text-[30px] lg:leading-[36px] tracking-[-0.4px] text-[#092641] group-hover:text-[#0a3458]">
-                      {major.name}
-                    </span>
-                  </div>
-                  <span
-                    aria-hidden="true"
-                    className="font-sans text-[19px] leading-[25px] lg:text-[23px] lg:leading-[30px] text-[#0a3458] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+              {visibleMajors.map((major, index) => {
+                const number = String(index + 1).padStart(2, "0");
+                return major.id ? (
+                  <Link
+                    key={major.id}
+                    href={`/jurusan/${encodeURIComponent(major.id)}`}
+                    className="group flex h-[58px] lg:h-[67px] items-center justify-between border-b border-[#d1d9dd] transition-colors hover:bg-[#092641]/[0.03]"
                   >
-                    ↗
-                  </span>
-                </Link>
-              ))}
+                    <div className="flex items-center gap-[15px] lg:gap-[24px]">
+                      <span className="font-dm-sans font-medium text-[13px] leading-[17px] text-[#526679]">
+                        {number}
+                      </span>
+                      <span className="font-newsreader font-medium text-[23px] leading-[29px] lg:text-[30px] lg:leading-[36px] tracking-[-0.4px] text-[#092641] group-hover:text-[#0a3458]">
+                        {major.name}
+                      </span>
+                    </div>
+                    <span
+                      aria-hidden="true"
+                      className="font-sans text-[19px] leading-[25px] lg:text-[23px] lg:leading-[30px] text-[#0a3458] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                    >
+                      ↗
+                    </span>
+                  </Link>
+                ) : (
+                  <div
+                    key={major.name}
+                    className="flex h-[58px] lg:h-[67px] items-center justify-between border-b border-[#d1d9dd]"
+                  >
+                    <div className="flex items-center gap-[15px] lg:gap-[24px]">
+                      <span className="font-dm-sans font-medium text-[13px] leading-[17px] text-[#526679]">
+                        {number}
+                      </span>
+                      <span className="font-newsreader font-medium text-[23px] leading-[29px] lg:text-[30px] lg:leading-[36px] tracking-[-0.4px] text-[#092641]">
+                        {major.name}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
+            {!hasMajorDetails && (
+              <Link
+                href="/jurusan"
+                className="group inline-flex items-center gap-[12px] text-[#092641] w-fit pt-1"
+              >
+                <span className="font-dm-sans font-bold text-[15px] leading-[20px] lg:text-[17px] lg:leading-[22px]">
+                  Lihat semua jurusan
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="font-sans text-[20px] leading-[26px] lg:text-[22px] lg:leading-[29px] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                >
+                  ↗
+                </span>
+              </Link>
+            )}
           </div>
 
           <div className="w-full lg:w-[616px] flex flex-col gap-[14px]">
             <div className="h-[205px] sm:h-[320px] lg:h-[398px] w-full overflow-hidden bg-[#d1d9dd]/40">
               <img
                 src={buildingImg}
-                onError={() => setBuildingImg(FALLBACK_BUILDING_IMG)}
+                onError={(e) => {
+                  e.currentTarget.onerror = null;
+                  e.currentTarget.src = FALLBACK_BUILDING_IMG;
+                }}
                 alt="Dokumentasi SMK Negeri 4 Mataram"
                 className="size-full object-cover"
               />
