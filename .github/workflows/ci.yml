@@ -5,6 +5,11 @@ on:
     branches: [main]
   workflow_dispatch:
   workflow_call:
+    inputs:
+      security-only:
+        description: Run the secret scan when the caller verifies its own image
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -26,7 +31,7 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24'
-          cache: npm
+          cache: ${{ !inputs.security-only && 'npm' || '' }}
       - name: Scan checkout and change history for secrets locally
         env:
           GITLEAKS_BIN: ${{ runner.temp }}/gitleaks/gitleaks
@@ -41,14 +46,18 @@ jobs:
           node --test scripts/check-secrets.check.cjs
           node scripts/check-secrets.cjs
       - name: Install dependencies
+        if: ${{ !inputs.security-only }}
         run: npm ci --no-audit --no-fund
       - name: Build frontend
+        if: ${{ !inputs.security-only }}
         run: npm run build
       - name: Build and inspect container runtime
+        if: ${{ !inputs.security-only }}
         run: |
           docker build \
             --build-arg NEXT_PUBLIC_API_BASE_URL="$NEXT_PUBLIC_API_BASE_URL" \
             --build-arg NEXT_PUBLIC_BASE_URL="$NEXT_PUBLIC_BASE_URL" \
             --build-arg APP_REVISION="$GITHUB_SHA" \
             --tag smkn4-frontend-ci:check .
-          docker run --rm --network none --entrypoint node smkn4-frontend-ci:check -e "const a=require('node:assert/strict');a.notEqual(process.getuid(),0);a.equal(process.versions.node.split('.')[0],'24');a.equal(process.env.APP_REVISION,process.argv[1]);require('node:fs').accessSync('.next/cache',2);require('node:fs').accessSync('server.js',4)" "$GITHUB_SHA"
+          docker run --rm -i --network none --entrypoint node smkn4-frontend-ci:check \
+            - "$GITHUB_SHA" 3000 < scripts/check-frontend-runtime.cjs
